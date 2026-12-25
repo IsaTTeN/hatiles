@@ -1,7 +1,15 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
     id("org.jetbrains.kotlin.plugin.serialization")
+}
+
+// The key lives outside the repository: -Psigning=<path to its keystore.properties>.
+// Without it, release builds are left unsigned.
+val signing = providers.gradleProperty("signing").orNull?.let { path ->
+    Properties().apply { file(path).inputStream().use(::load) }
 }
 
 android {
@@ -17,6 +25,17 @@ android {
         targetSdk = 36
         versionCode = 14
         versionName = "0.8.4"
+    }
+    signingConfigs {
+        if (signing != null) create("release") {
+            storeFile = file(signing.getProperty("storeFile"))
+            storePassword = signing.getProperty("password")
+            keyAlias = signing.getProperty("keyAlias")
+            keyPassword = signing.getProperty("password")
+        }
+    }
+    buildTypes {
+        release { signingConfig = signingConfigs.findByName("release") }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

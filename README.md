@@ -36,6 +36,10 @@ shows the real state of what it controls, and pressing it acts on it.
 
 ## 🚀 Getting started
 
+Download the APK from the [latest release](https://github.com/IsaTTeN/hatiles/releases/latest) and
+open it on your phone (Android 12 or later). Android asks for permission to install apps from
+that source.
+
 1. In Home Assistant, create a long-lived access token: your profile › *Security*.
 2. Open HAtiles, enter the URL and the token, and tap **Save and test**.
 3. Tap **Add widget** and choose its buttons.
@@ -87,6 +91,13 @@ java tools/Icons.java app/src/main/res/drawable build/pages
 
 It writes the Android drawables, and the pages whose screenshots are `docs/banner.png`
 (1280 × 640), `docs/icons.png` (1272 × 796) and `docs/icon.png` (512 × 512).
+
+Release builds are signed with a key that is not in the repository. Its `keystore.properties` has
+`storeFile`, `password` and `keyAlias`:
+
+```sh
+./gradlew assembleRelease -Psigning=/path/to/keystore.properties
+```
 
 ## 📄 License
 
