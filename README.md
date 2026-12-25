@@ -7,6 +7,7 @@
   <img src="https://img.shields.io/badge/Android%20Auto-supported-3DDC84?logo=androidauto&logoColor=white" alt="Android Auto">
   <img src="https://img.shields.io/badge/Home%20Assistant-widgets-18BCF2?logo=homeassistant&logoColor=white" alt="Home Assistant">
   <img src="https://img.shields.io/badge/Kotlin-Compose%20%2B%20Glance-7F52FF?logo=kotlin&logoColor=white" alt="Kotlin, Compose and Glance">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-blue" alt="GPL-3.0 license"></a>
 </p>
 
 **HAtiles** puts your garage, doors, locks and lights on the home screen of your phone. Each icon
@@ -83,6 +84,10 @@ java tools/Icons.java app/src/main/res/drawable build/pages
 
 It writes the Android drawables, and the pages whose screenshots are `docs/banner.png`
 (1280 × 640), `docs/icons.png` (1272 × 600) and `docs/icon.png` (512 × 512).
+
+## 📄 License
+
+[GPL-3.0](LICENSE).
 
 ---
 
