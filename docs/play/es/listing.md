@@ -1,0 +1,44 @@
+# Google Play listing: Spanish
+
+The icon is `docs/icon.png`.
+
+## Short description
+
+Widgets de Home Assistant para tu garaje, puertas, cerraduras y luces
+
+## Full description
+
+```
+HAtiles pone tu garaje, tus puertas, tus cerraduras y tus luces en la pantalla de inicio del móvil. Cada icono muestra el estado real de lo que controla, y al pulsarlo actúa.
+
+Necesitas tener tu propio servidor de Home Assistant y un token de acceso de larga duración.
+
+WIDGETS A TU GUSTO
+• Hasta nueve botones por widget y todos los widgets que quieras.
+• Iconos de garajes, puertas, cerraduras, candados, luces, interruptores, ordenador y televisión.
+• También puedes usar tus propias imágenes.
+• Fondo claro u oscuro, transparencia ajustable y tres tamaños de texto.
+• Arrastra los botones para ordenarlos.
+
+SIN TOQUES ACCIDENTALES
+• Los botones protegidos piden mantener pulsado mientras se llena un círculo.
+• Tú eliges qué botones se protegen y durante cuánto tiempo.
+
+PENSADA PARA CERRADURAS INTELIGENTES
+• Distingue entre llave echada, cerrada sin llave y abierta, con un sensor de puerta opcional.
+• Mantén pulsado para abrir la puerta o quitar la llave; échala con un toque.
+
+ANDROID AUTO
+• Los mismos botones en la pantalla del coche, con un solo toque.
+
+ESTADOS FIABLES
+• Actualización en tiempo real opcional.
+• Si no se conoce un estado, el icono muestra «?» en lugar del último dato.
+
+TUS DATOS
+• La app se conecta directamente a tu servidor de Home Assistant.
+• El token se guarda cifrado en el móvil y no se incluye en las copias de seguridad.
+• Sin anuncios y con código abierto (GPL-3.0): https://github.com/IsaTTeN/hatiles
+
+HAtiles es un proyecto independiente, sin relación con Home Assistant ni respaldado por este proyecto.
+```

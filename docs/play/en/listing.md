@@ -1,0 +1,44 @@
+# Google Play listing: English
+
+The icon is `docs/icon.png`.
+
+## Short description
+
+Home Assistant widgets for your garage, doors, locks and lights
+
+## Full description
+
+```
+HAtiles puts your garage, doors, locks and lights on the home screen of your phone. Each icon shows the real state of what it controls, and pressing it acts on it.
+
+You need your own Home Assistant server and a long-lived access token.
+
+WIDGETS YOUR WAY
+• Up to nine buttons per widget, and as many widgets as you want.
+• Icons for garages, doors, locks, padlocks, lights, switches, computer and television.
+• You can also use your own images.
+• Light or dark background, adjustable transparency and three text sizes.
+• Drag the buttons to arrange them.
+
+NO ACCIDENTAL TAPS
+• Protected buttons ask you to hold while a ring fills.
+• You choose which buttons are protected, and for how long.
+
+MADE FOR SMART LOCKS
+• Tells apart locked, closed but unlocked, and open, with an optional door sensor.
+• Hold to open the door or unlock it; lock it with a tap.
+
+ANDROID AUTO
+• The same buttons on the car screen, with a single tap.
+
+STATES YOU CAN TRUST
+• Optional real-time updates.
+• When a state is not known, the icon shows “?” instead of the last one seen.
+
+YOUR DATA
+• The app connects directly to your Home Assistant server.
+• The token is stored encrypted on the phone and left out of backups.
+• No ads, and open source (GPL-3.0): https://github.com/IsaTTeN/hatiles
+
+HAtiles is an independent project, not affiliated with or endorsed by Home Assistant.
+```
