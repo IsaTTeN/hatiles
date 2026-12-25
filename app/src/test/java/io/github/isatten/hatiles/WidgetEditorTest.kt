@@ -84,6 +84,18 @@ class WidgetEditorTest {
         assertEquals("Cellar", saved().buttons[1].name)
     }
 
+    @Test fun doorLockAsksForItsSensorAndItsTap() {
+        val lock = ButtonConfig("N", "Nuki", IconKind.SMART_LOCK, "lock.nuki")
+        Store.update { AppData(widgets = mapOf(8 to WidgetConfig(listOf(lock)))) }
+        ActivityScenario.launch<WidgetConfigActivity>(WidgetConfigActivity.intent(context, 8))
+        compose.onNodeWithText("Nuki").performScrollTo().performClick()
+        compose.onNodeWithText("Door sensor (optional)").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("State shown by the icon").assertDoesNotExist()
+        compose.onAllNodesWithText("Open door").onLast().performScrollTo().performClick()
+        compose.waitForIdle()
+        assertEquals(true, Store.data.value.widgets.getValue(8).buttons.single().tapOpens)
+    }
+
     @Test fun deletingAsksFirst() {
         compose.onNodeWithText("Door B").performScrollTo().performClick()
         compose.onNodeWithText("Delete").performScrollTo().performClick()

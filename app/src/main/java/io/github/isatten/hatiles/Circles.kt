@@ -21,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -90,7 +91,7 @@ private fun CircleFrame(
 ) {
     val track = MaterialTheme.colorScheme.surfaceVariant
     val color = if (state == Circle.DONE) SUCCESS else MaterialTheme.colorScheme.primary
-    Box(modifier.size(size), Alignment.Center) {
+    Box(modifier.size(size).alpha(if (state == Circle.DISABLED) 0.4f else 1f), Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val width = this.size.width * STROKE
             // Strokes are centred on their line: leave half of it inside.

@@ -15,8 +15,8 @@ android {
         minSdk = 31
         // Targeting 37 makes local network access a runtime permission: ask for it before raising this.
         targetSdk = 36
-        versionCode = 8
-        versionName = "0.6.1"
+        versionCode = 12
+        versionName = "0.8.2"
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

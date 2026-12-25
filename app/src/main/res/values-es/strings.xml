@@ -141,4 +141,24 @@
     <string name="restored_spare">Hay widgets pendientes de colocar: añade un widget y elígelos.</string>
     <string name="restore_failed">Ese archivo no es una copia válida.</string>
     <string name="spare_title">Usar uno de la copia</string>
+    <string name="open_app">Abrir HAtiles</string>
+    <string name="door_locked">Llave echada</string>
+    <string name="door_unlocked">Cerrada sin llave</string>
+    <string name="door_turning">Girando…</string>
+    <string name="door_open">Abrir puerta</string>
+    <string name="key_off">Quitar llave</string>
+    <string name="key_on">Echar llave</string>
+    <string name="note_door_open">Cierra la puerta primero</string>
+    <string name="latch">La cerradura puede abrir la puerta</string>
+    <string name="latch_help">Acciona el pestillo y, si hace falta, quita antes la llave.</string>
+    <string name="latch_missing">Home Assistant indica que esta cerradura no puede accionar el pestillo.</string>
+    <string name="key_entity">Entidad que echa la llave</string>
+    <string name="door_state">Estado de la puerta</string>
+    <string name="door_sensor">Sensor de puerta (opcional)</string>
+    <string name="door_sensor_help">Distingue una puerta sin llave de una abierta, y evita echar la llave mientras está abierta.</string>
+    <string name="tap_title">Con un solo toque</string>
+    <string name="tap_help">En Android Auto, y en el widget si desactivas mantener pulsado.</string>
+    <string name="tap_warning">Cuidado: un toque accidental en el coche, o en el widget si desactivas mantener pulsado, puede abrir tu casa.</string>
+    <string name="hold_door_help">Al pulsar el widget se abre una ventana para abrir la puerta, o para echar o quitar la llave; echarla es un solo toque.</string>
+    <string name="icon_door_wood">Puerta de madera</string>
 </resources>

@@ -1,5 +1,6 @@
 package io.github.isatten.hatiles
 
+import android.app.Application
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
 import android.content.ComponentName
@@ -48,8 +49,9 @@ class WidgetRenderTest {
         ButtonConfig("9", "Jardín", IconKind.GATE, "cover.i"),
     )
     private lateinit var last: Bitmap
+    private lateinit var lastRoot: View
     private val states = mapOf(
-        "cover.a" to "closed", "cover.b" to "open", "binary_sensor.c" to "on", "lock.d" to "locked", "lock.e" to "unlocked",
+        "cover.a" to "closed", "cover.b" to "open", "binary_sensor.c" to "on", "lock.d" to "locked", "lock.e" to "unlocked", "lock.f" to "unlocked", "binary_sensor.off" to "off",
         "light.f" to "on", "switch.g" to "off", "cover.i" to "opening",
     )
 
@@ -77,6 +79,7 @@ class WidgetRenderTest {
         File("build").mkdirs()
         File("build/widget-$file.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
         last = bitmap
+        lastRoot = root
         return texts(root)
     }
 
@@ -94,9 +97,27 @@ class WidgetRenderTest {
 
     @Test @Config(qualifiers = "es-xhdpi") fun smallWidget() { render("small", 3, 250, 110) }
 
+    @Test @Config(qualifiers = "es-xhdpi") fun gearOpensTheApp() {
+        render("narrow", 2, 120, 270)
+        val found = arrayListOf<View>()
+        lastRoot.findViewsWithText(found, "Abrir HAtiles", View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION)
+        val target = generateSequence(found.single()) { it.parent as? View }.first { it.hasOnClickListeners() }
+        assertTrue("${target.width} x ${target.height}", target.width >= 80 && target.height >= 48)
+        target.performClick()
+        assertEquals(MainActivity::class.java.name, shadowOf(context as Application).nextStartedActivity.component?.className)
+    }
+
     @Test @Config(qualifiers = "es-xhdpi") fun offlineShowsNoState() {
         val texts = render("offline", 6, 330, 270, offline = true)
         assertTrue(texts.toString(), "Cerrada" !in texts && "Sin datos" in texts)
+    }
+
+    @Test @Config(qualifiers = "es-xhdpi") fun doorLockHasThreeStates() {
+        val locks = listOf("lock.d", "lock.e", "lock.f").mapIndexed { i, id ->
+            ButtonConfig("n$i", "Nuki", IconKind.SMART_LOCK, id, doorEntity = if (i == 2) "binary_sensor.c" else "binary_sensor.off")
+        }
+        val texts = render("locks", 3, 330, 150, from = locks)
+        assertTrue(texts.toString(), texts.containsAll(listOf("Llave echada", "Cerrada sin llave", "Abierta")))
     }
 
     @Test @Config(qualifiers = "es-xhdpi") fun fullyTransparentBackground() {

@@ -39,12 +39,19 @@ class ConfirmTest {
     @get:Rule val compose = createEmptyComposeRule()
     private val server = MockWebServer()
     private val actions = CopyOnWriteArrayList<String>()
+    @Volatile private var lockState = "locked"
+    @Volatile private var doorState = "off"
 
     @Before fun setUp() {
         server.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse {
                 if (request.method == "POST") actions += request.url.encodedPath
-                return MockResponse(body = if ("lock." in request.url.encodedPath) """{"state":"locked"}""" else """{"state":"closed"}""")
+                val state = when (request.url.encodedPath.substringAfterLast('/').substringBefore('.')) {
+                    "lock" -> lockState
+                    "binary_sensor" -> doorState
+                    else -> "closed"
+                }
+                return MockResponse(body = """{"state":"$state"}""")
             }
         }
         server.start()
@@ -53,10 +60,11 @@ class ConfirmTest {
         Store.encrypt = { it }
         Home.notes.value = emptyMap()
         val button = ButtonConfig("b", "Garage", IconKind.GARAGE, "cover.garage")
-        val lock = ButtonConfig("k", "Front", IconKind.SMART_LOCK, "lock.front", service = "open")
+        val lock = ButtonConfig("k", "Front", IconKind.SMART_LOCK, "lock.front", doorEntity = "binary_sensor.door")
         val pair = ButtonConfig("p", "Back", IconKind.SMART_LOCK, "button.unlatch", closeEntity = "lock.back")
+        val padlock = ButtonConfig("c", "Shed", IconKind.PADLOCK, "lock.shed")
         Store.update {
-            AppData(server.url("/").toString().trimEnd('/'), token = "t", widgets = mapOf(7 to WidgetConfig(listOf(button, lock, pair))))
+            AppData(server.url("/").toString().trimEnd('/'), token = "t", widgets = mapOf(7 to WidgetConfig(listOf(button, lock, pair, padlock))))
         }
     }
 
@@ -119,45 +127,95 @@ class ConfirmTest {
         return actions
     }
 
-    @Test fun lockIsClosedWithOneTap() {
-        open("k", "Locked")
-        holdFor(80, "Close")
+    @Test fun unlockedDoorIsLockedWithOneTap() {
+        lockState = "unlocked"
+        open("k", "Closed, unlocked")
+        compose.onNodeWithText("Open door").assertIsDisplayed()
+        compose.onNodeWithText("Unlock").assertDoesNotExist()
+        holdFor(80, "Lock")
         assertEquals(listOf("/api/services/lock/lock"), sent())
     }
 
-    @Test fun lockIsNotOpenedWithATap() {
+    @Test fun lockedDoorNeedsHoldingBothToOpenAndToUnlock() {
         open("k", "Locked")
-        holdFor(80, "Unlatch")
+        compose.onNodeWithText("Lock").assertDoesNotExist()
+        holdFor(80, "Open door")
+        holdFor(80, "Unlock")
         compose.mainClock.advanceTimeBy(3_000)
         Thread.sleep(500)
         assertEquals(emptyList<String>(), actions)
     }
 
-    @Test fun lockIsUnlatchedByHolding() {
+    @Test fun lockedDoorIsOpenedByHolding() {
         open("k", "Locked")
-        holdFor(2_300, "Unlatch")
+        holdFor(2_300, "Open door")
         assertEquals(listOf("/api/services/lock/open"), sent())
+    }
+
+    @Test fun lockedDoorIsUnlockedByHolding() {
+        open("k", "Locked")
+        holdFor(2_300, "Unlock")
+        assertEquals(listOf("/api/services/lock/unlock"), sent())
+    }
+
+    @Test fun openDoorCanNotBeLocked() {
+        lockState = "unlocked"
+        doorState = "on"
+        open("k", "Open")
+        compose.onNodeWithText("Close the door first").assertIsDisplayed()
+        holdFor(80, "Lock")
+        compose.mainClock.advanceTimeBy(3_000)
+        Thread.sleep(500)
+        assertEquals(emptyList<String>(), actions)
+    }
+
+    @Test fun doorOpenedAfterCheckingIsNotLockedEither() {
+        lockState = "unlocked"
+        open("k", "Closed, unlocked")
+        doorState = "on"
+        holdFor(80, "Lock")
+        compose.waitUntil(10_000) { Home.notes.value["k"] == Note.DOOR_OPEN }
+        assertEquals(emptyList<String>(), actions)
+    }
+
+    @Test fun padlockKeepsItsTwoActions() {
+        open("c", "Locked")
+        compose.onNodeWithText("Unlock").assertIsDisplayed()
+        holdFor(80, "Close")
+        assertEquals(listOf("/api/services/lock/lock"), sent())
     }
 
     @Test @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(qualifiers = "es-w320dp-h640dp-xhdpi")
     fun lockWindowOffersBothOptions() {
-        open("k", "Cerrado")
-        compose.onNodeWithText("Abrir pestillo").assertIsDisplayed()
-        compose.onNodeWithText("Cerrar").assertIsDisplayed()
-        File("build/window-lock.png").outputStream().use {
-            compose.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
-        }
+        open("k", "Llave echada")
+        compose.onNodeWithText("Abrir puerta").assertIsDisplayed()
+        compose.onNodeWithText("Quitar llave").assertIsDisplayed()
+        picture("window-lock")
+    }
+
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(qualifiers = "es-w320dp-h640dp-xhdpi")
+    fun windowOfAnOpenDoor() {
+        lockState = "unlocked"
+        doorState = "on"
+        open("k", "Abierta")
+        compose.onNodeWithText("Cierra la puerta primero").assertIsDisplayed()
+        picture("window-open")
+    }
+
+    private fun picture(name: String) = File("build/$name.png").outputStream().use {
+        compose.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
     }
 
     @Test fun eachSideOfALockUsesItsOwnEntity() {
         open("p", "Locked")
-        holdFor(2_300, "Open")
+        holdFor(2_300, "Open door")
         assertEquals(listOf("/api/services/button/press"), sent())
     }
 
     @Test fun theOtherSideToo() {
-        open("p", "Locked")
-        holdFor(80, "Close")
+        lockState = "unlocked"
+        open("p", "Closed, unlocked")
+        holdFor(80, "Lock")
         assertEquals(listOf("/api/services/lock/lock"), sent())
     }
 }

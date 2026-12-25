@@ -58,17 +58,22 @@ fun closeServicesOf(entity: String): List<String> = if (isLock(entity)) listOf("
 
 /** What the button does or, if it is two-way, what opens. */
 fun openCommand(button: ButtonConfig): Command? {
+    // Taking the key off does not open a door: a lock without a latch to pull can not do it.
+    if (button.doorLock && isLock(button.entity)) return Command(button.entity, UNLATCH).takeIf { button.service != "unlock" }
     val services = servicesOf(button.entity)
     val service = button.service?.takeIf { it in services }
-        ?: services.find { button.twoWay && it.startsWith("open_") }
+        ?: services.find { (button.twoWay || button.doorLock) && it.startsWith("open_") }
         ?: defaultService(button.icon, button.entity)
     return service?.let { Command(button.entity, it) }
 }
 
-/** What closes a two-way button; null if there is still nothing chosen for it. */
+/** What closes a two-way button or turns the key of a door lock; null if there is nothing chosen for it. */
 fun closeCommand(button: ButtonConfig): Command? {
-    if (!button.twoWay) return null
-    val entity = button.closeEntity ?: button.entity
+    val entity = when {
+        button.doorLock -> button.closeEntity ?: button.entity.takeIf(::isLock) ?: return null
+        button.twoWay -> button.closeEntity ?: button.entity
+        else -> return null
+    }
     val services = closeServicesOf(entity)
     val service = button.closeService?.takeIf { it in services }
         ?: services.find { it.startsWith("close_") }
@@ -78,8 +83,43 @@ fun closeCommand(button: ButtonConfig): Command? {
     return service?.let { Command(entity, it) }
 }
 
+/** Takes the key off a door lock without opening the door. */
+fun unlockCommand(button: ButtonConfig): Command? = button.lockEntity?.takeIf { button.doorLock }?.let { Command(it, "unlock") }
+
+/** What takes a door lock or a two-way button to a phase. */
+fun commandTo(button: ButtonConfig, phase: Phase): Command? = when (phase) {
+    Phase.OPEN -> openCommand(button)
+    Phase.UNLOCKED -> unlockCommand(button)
+    Phase.CLOSED -> closeCommand(button)
+    else -> null
+}
+
+/** What makes sense to offer in the overlay for a button with several actions; empty for the rest. */
+fun choicesOf(button: ButtonConfig, states: Map<String, String>): List<Phase> {
+    if (button.twoWay) return listOf(Phase.OPEN, Phase.CLOSED).takeIf { closeCommand(button) != null }.orEmpty()
+    if (!button.doorLock) return emptyList()
+    val key = when (keyOf(button, states)) {
+        Phase.CLOSED, Phase.CLOSING -> listOf(Phase.UNLOCKED)
+        Phase.OPEN, Phase.UNLOCKED, Phase.OPENING -> listOf(Phase.CLOSED)
+        // Such as when it is jammed: either may be the way out.
+        else -> listOf(Phase.UNLOCKED, Phase.CLOSED)
+    }
+    return (listOf(Phase.OPEN) + key).filter { commandTo(button, it) != null }
+}
+
+/** Turning the key with the door open would leave the bolt out, to hit the frame. */
+fun wouldHitTheFrame(button: ButtonConfig, command: Command, states: Map<String, String>) =
+    button.doorLock && command == closeCommand(button) && doorOf(button, states) == Phase.OPEN
+
+/** What a plain tap does to a door lock. It never depends on the state: that is how doors get opened by mistake. */
+private fun tapCommand(button: ButtonConfig): Command? {
+    val open = openCommand(button) ?: unlockCommand(button)
+    return if (button.tapOpens) open else closeCommand(button) ?: open
+}
+
 /** The action of a plain press, or null when it depends on a state that is not known. */
 fun resolveCommand(button: ButtonConfig, phase: Phase): Command? = when {
+    button.doorLock -> tapCommand(button)
     !button.twoWay -> openCommand(button)
     phase == Phase.CLOSED -> openCommand(button)
     phase == Phase.OPEN -> closeCommand(button)

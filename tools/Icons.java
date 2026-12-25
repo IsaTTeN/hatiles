@@ -132,27 +132,40 @@ public class Icons {
 
     // --- Door ------------------------------------------------------------
 
-    static void doorFrame() {
-        fill(rect(8, 86, 80, 4, 2), "#90A4AE");
-        fill(rect(20, 7, 56, 80, 3), down(7, 87, "#ECEFF1", "#B0BEC5"));
+    static void doorFrame(boolean wood) {
+        fill(rect(10, 86, 76, 4, 2), "#8FA0AE");
+        fill(rect(22, 8.5, 52, 78, 3), wood ? down(8.5, 86.5, "#3A444D", "#1C2329") : down(8.5, 86.5, "#FFFFFF", "#CDD6DE"));
     }
+    /** Lit hall behind the door, with its lamp. */
     static void doorway() {
-        fill(rect(26, 13, 44, 74, 0), down(13, 87, "#FFF8E1", "#FFCA28"));
-        fill("M26,87l8,-14h28l8,14z", "#FFB300");
-        fill(rect(40, 24, 16, 18, 1), "#81D4FA");
-        fill(rect(47.3, 24, 1.4, 18, 0), "#FFFFFF");
-        fill(rect(40, 32.3, 16, 1.4, 0), "#FFFFFF");
+        fill(rect(26, 13, 44, 73, 0), down(13, 86, "#FFF6DC", "#FFCB63"));
+        fill("M63,13h7v73l-7,-7z", "#FFE9B8");
+        fill("M26,86L44.5,79H63L70,86z", "#F2A93B");
+        line("M55,13v11", "#5C4A2A", 1.4);
+        fill("M50,29a5,5 0 0 1 10,0z", "#37424C");
+        fill(circle(55, 30, 2.2), "#FFFFFF");
     }
+    /** Anthracite leaf with a strip of glass and a long steel handle, `w` wide on screen, swung inwards by `drop`. */
     static void doorLeaf(double w, double drop) {
-        double x = 26, e = x + w;
-        fill("M" + n(x) + ",13L" + n(e) + "," + n(13 + drop) + "V" + n(87 + drop * 0.8) + "L" + n(x) + ",87z",
-            across(x, e, "#00695C", "#26A69A"));
-        double a = x + w * 0.2, b = x + w * 0.8;
-        for (double[] y : new double[][]{{22, 44}, {54, 78}}) {
-            fill("M" + n(a) + "," + n(y[0] + drop * 0.25) + "L" + n(b) + "," + n(y[0] + drop * 0.8) + "V" + n(y[1] + drop * 0.7)
-                + "L" + n(a) + "," + n(y[1] + drop * 0.2) + "z", "#00574B");
+        boolean closed = drop == 0;
+        fill(onLeaf(w, drop, 0, 0, 1, 1), closed ? down(13, 86, "#566573", "#2C363F") : across(26, 26 + w, "#566573", "#27313A"));
+        fill(onLeaf(w, drop, 0.16, 0.1, 0.27, 0.9), closed ? down(20, 79, "#C9ECFC", "#7DBEDF") : "#FFE7A8");
+        fill(onLeaf(w, drop, 0.78, 0.25, 0.86, 0.75), down(31, 68, "#FFFFFF", "#AEBBC6"));
+    }
+    /** The same leaf in oak, with horizontal grooves and a black handle. */
+    static void woodenLeaf(double w, double drop) {
+        fill(onLeaf(w, drop, 0, 0, 1, 1), drop == 0 ? down(13, 86, "#D9A066", "#B4763C") : across(26, 26 + w, "#D39A60", "#8F5B2C"));
+        for (int i = 1; i < 6; i++) fill(onLeaf(w, drop, 0, i / 6.0 - 0.006, 1, i / 6.0 + 0.006), "#7F4E22");
+        fill(onLeaf(w, drop, 0.8, 0.22, 0.88, 0.78), "#20272D");
+    }
+    /** Rectangle drawn on the leaf, in fractions of its width and height, in perspective. */
+    static String onLeaf(double w, double drop, double u0, double v0, double u1, double v1) {
+        StringBuilder path = new StringBuilder();
+        for (double[] p : new double[][]{{u0, v0}, {u1, v0}, {u1, v1}, {u0, v1}}) {
+            double top = 13 + drop * p[0], bottom = 86 - drop * p[0];
+            path.append(path.length() == 0 ? "M" : "L").append(n(26 + w * p[0])).append(",").append(n(top + (bottom - top) * p[1]));
         }
-        fill(circle(e - Math.max(3, w * 0.09), 50 + drop * 0.8, 2.8), "#FFD54F");
+        return path + "z";
     }
 
     // --- Locks -----------------------------------------------------------
@@ -161,11 +174,11 @@ public class Icons {
         fill(circle(48, 50, 41), "#33000000");
         fill(circle(48, 48, 41), down(7, 89, "#5C6B7A", "#1C252E"));
         fill(circle(48, 48, 36), down(12, 84, "#2B3640", "#10161C"));
-        line(circle(48, 48, 32), locked ? "#00E676" : "#FF9100", 4.5);
+        line(circle(48, 48, 32), locked ? "#00E676" : "#40B4FF", 4.5);
         fill(circle(48, 48, 25), down(23, 73, "#F5F7FA", "#A9B7C4"));
         String knob = locked ? rect(42.5, 26, 11, 44, 5.5) : rect(26, 42.5, 44, 11, 5.5);
         fill(knob, down(26, 70, "#78909C", "#37474F"));
-        fill(circle(locked ? 48 : 31.5, locked ? 31.5 : 48, 2.4), locked ? "#00E676" : "#FF9100");
+        fill(circle(locked ? 48 : 31.5, locked ? 31.5 : 48, 2.4), locked ? "#00E676" : "#40B4FF");
     }
     static void padlock(boolean locked) {
         String shackle = locked ? "M30,46V30a18,18 0 0 1 36,0V46" : "M30,46V24a18,18 0 0 1 35.2,-5.4";
@@ -272,9 +285,12 @@ public class Icons {
         icon("ic_gate_single_closed"); facade(); singleLeaf(54, 0); zoom = 1;
         icon("ic_gate_single_moving"); facade(); interior(); car(); singleLeaf(28, 3.5); zoom = 1;
         icon("ic_gate_single_open"); facade(); interior(); car(); singleLeaf(-13, 4); zoom = 1;
-        icon("ic_door_closed"); doorFrame(); doorLeaf(44, 0);
-        icon("ic_door_moving"); doorFrame(); doorway(); doorLeaf(32, 3);
-        icon("ic_door_open"); doorFrame(); doorway(); doorLeaf(17, 6);
+        icon("ic_door_closed"); doorFrame(false); doorLeaf(44, 0);
+        icon("ic_door_moving"); doorFrame(false); doorway(); doorLeaf(32, 3);
+        icon("ic_door_open"); doorFrame(false); doorway(); doorLeaf(18.5, 7);
+        icon("ic_door_wood_closed"); doorFrame(true); woodenLeaf(44, 0);
+        icon("ic_door_wood_moving"); doorFrame(true); doorway(); woodenLeaf(32, 3);
+        icon("ic_door_wood_open"); doorFrame(true); doorway(); woodenLeaf(18.5, 7);
         icon("ic_smartlock_closed"); smartLock(true);
         icon("ic_smartlock_open"); smartLock(false);
         icon("ic_padlock_closed"); padlock(true);
@@ -405,17 +421,19 @@ public class Icons {
     static String gallery() {
         String[][] names = {
             {"garage", "Garage door"}, {"garage_modern", "Modern garage"}, {"gate", "Swing garage"}, {"gate_modern", "Modern swing garage"},
-            {"gate_single", "Single-leaf garage"}, {"door", "Door"}, {"smartlock", "Smart lock"}, {"padlock", "Padlock"},
+            {"gate_single", "Single-leaf garage"}, {"door", "Door"}, {"door_wood", "Wooden door"}, {"smartlock", "Smart lock"}, {"padlock", "Padlock"},
             {"light", "Light"}, {"switch", "Switch"}, {"computer", "Computer"}, {"tv", "Television"}};
         StringBuilder b = new StringBuilder();
         for (int i = 0; i < names.length; i++) {
-            double x = 10 + (i % 4) * 316, y = 10 + (i / 4) * 196;
+            // The last row is centred when it is not full.
+            int inRow = Math.min(4, names.length - i / 4 * 4);
+            double x = 10 + (i % 4 + (4 - inRow) / 2.0) * 316, y = 10 + (i / 4) * 196;
             b.append("<rect x=\"" + n(x) + "\" y=\"" + n(y) + "\" width=\"304\" height=\"184\" rx=\"26\" fill=\"#E9F2F8\"/>");
             b.append(placed("ic_" + names[i][0] + "_closed", x + 24, y + 16, 118)).append(placed("ic_" + names[i][0] + "_open", x + 162, y + 16, 118));
             b.append("<text text-anchor=\"middle\" x=\"" + n(x + 152) + "\" y=\"" + n(y + 166) + "\" fill=\"#1B2530\" font-size=\"20\" font-weight=\"600\""
                 + " font-family=\"Segoe UI, Roboto, sans-serif\">" + names[i][1] + "</text>");
         }
-        return page(1272, 600, b.toString());
+        return page(1272, 796, b.toString());
     }
 
     public static void main(String[] args) throws Exception {

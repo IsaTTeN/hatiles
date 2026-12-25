@@ -2,6 +2,7 @@ package io.github.isatten.hatiles
 
 import android.appwidget.AppWidgetManager
 import android.content.Context
+import android.content.Intent
 import android.text.format.DateFormat
 import androidx.annotation.DrawableRes
 import androidx.compose.runtime.Composable
@@ -11,6 +12,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.Image
@@ -40,8 +42,10 @@ import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxHeight
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
+import androidx.glance.layout.height
 import androidx.glance.layout.padding
 import androidx.glance.layout.size
+import androidx.glance.layout.width
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
@@ -69,6 +73,10 @@ private val ON_WALLPAPER = Ink(
 
 /** Transparency, in percent, from which the wallpaper matters more than the background. */
 private const val SEE_THROUGH = 40
+
+/** Height of the footer with texts of the normal size: enough to tap the gear and not a button. */
+private val FOOTER = 24.dp
+private val GEAR = 40.dp
 
 suspend fun updateWidgets(context: Context) = ButtonsWidget().updateAll(context)
 
@@ -123,7 +131,7 @@ private fun Content(widgetId: Int, data: AppData, notes: Map<String, Note>) {
     val room = scale * context.resources.configuration.fontScale
     val footer = size.height >= 110.dp
     val cellWidth = (size.width - 16.dp) / columns
-    val cellHeight = (size.height - 16.dp - (if (footer) 18.dp * room else 0.dp)) / rows.size
+    val cellHeight = (size.height - 16.dp - (if (footer) FOOTER * room else 0.dp)) / rows.size
     Column(frame) {
         rows.forEach { row ->
             Row(GlanceModifier.fillMaxWidth().defaultWeight()) {
@@ -136,13 +144,13 @@ private fun Content(widgetId: Int, data: AppData, notes: Map<String, Note>) {
                 repeat(columns - row.size) { Spacer(GlanceModifier.defaultWeight()) }
             }
         }
-        if (footer) Footer(data, ink, scale)
+        if (footer) Footer(data, ink, scale, room)
     }
 }
 
-/** When the states were last read. Tapping it reads them again. */
+/** When the states were last read, which tapping reads again, and a gear that opens the app. */
 @Composable
-private fun Footer(data: AppData, ink: Ink, scale: Float) {
+private fun Footer(data: AppData, ink: Ink, scale: Float, room: Float) {
     val context = LocalContext.current
     val time = if (data.syncedAt == 0L) "–" else DateFormat.getTimeFormat(context).format(Date(data.syncedAt))
     val text = when {
@@ -150,8 +158,20 @@ private fun Footer(data: AppData, ink: Ink, scale: Float) {
         data.offline -> context.getString(R.string.footer_offline, time)
         else -> context.getString(R.string.footer_synced, time)
     }
-    Box(GlanceModifier.fillMaxWidth().padding(top = 2.dp).clickable(actionRunCallback<RefreshAction>()), Alignment.Center) {
-        Text(text, ink.pill, TextStyle(ink.muted, 10.sp * scale, textAlign = TextAlign.Center), maxLines = 1)
+    Row(GlanceModifier.fillMaxWidth().height(FOOTER * room)) {
+        // Balances the gear so that the time stays centred, if there is room to spare.
+        if (LocalSize.current.width >= 200.dp) Spacer(GlanceModifier.width(GEAR))
+        Box(GlanceModifier.defaultWeight().fillMaxHeight().clickable(actionRunCallback<RefreshAction>()), Alignment.Center) {
+            Text(text, ink.pill, TextStyle(ink.muted, 10.sp * scale, textAlign = TextAlign.Center), maxLines = 1)
+        }
+        Box(GlanceModifier.width(GEAR).fillMaxHeight().clickable(actionStartActivity(openApp(context))), Alignment.Center) {
+            Box(ink.pill) {
+                Image(
+                    ImageProvider(R.drawable.ic_settings), context.getString(R.string.open_app),
+                    GlanceModifier.size(16.dp * scale), colorFilter = ColorFilter.tint(ink.muted),
+                )
+            }
+        }
     }
 }
 
@@ -199,17 +219,21 @@ private fun UnknownBadge() {
     }
 }
 
+/** Goes back to the main screen if the app was left on another one, instead of piling them up. */
+private fun openApp(context: Context) = Intent(context, MainActivity::class.java)
+    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+
 /** Protected buttons open the overlay; the rest act right away. */
 private fun actionOf(context: Context, widgetId: Int, button: ButtonConfig): Action =
     if (button.hold) actionStartActivity(ConfirmActivity.intent(context, widgetId, button.id))
     else actionRunCallback<PressAction>(actionParametersOf(PressAction.WIDGET to widgetId, PressAction.BUTTON to button.id))
 
-/** Background of an icon: green is safe, orange deserves a look, blue is on its way. */
+/** Background of an icon: green is safe, orange deserves a look, blue is in between or on its way. */
 @DrawableRes
 private fun tileOf(icon: IconKind, phase: Phase, note: Note?): Int = when {
     note == Note.SENDING || note == Note.SENT -> R.drawable.tile_busy
     note != null -> R.drawable.tile_alert
-    phase == Phase.OPENING || phase == Phase.CLOSING -> R.drawable.tile_busy
+    phase == Phase.OPENING || phase == Phase.CLOSING || phase == Phase.UNLOCKED -> R.drawable.tile_busy
     phase == Phase.OPEN -> if (icon.family == Family.POWER) R.drawable.tile_on else R.drawable.tile_alert
     phase == Phase.CLOSED && icon.family != Family.POWER -> R.drawable.tile_ok
     else -> R.drawable.tile_neutral

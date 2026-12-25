@@ -32,6 +32,8 @@ import org.robolectric.annotation.Config
 class CarTest {
     private val server = MockWebServer()
     private val actions = CopyOnWriteArrayList<String>()
+    @Volatile private var doorState = "off"
+    private val nuki = ButtonConfig("n", "Nuki", IconKind.SMART_LOCK, "lock.nuki", doorEntity = "binary_sensor.door")
     private val car = TestCarContext.createCarContext(ApplicationProvider.getApplicationContext())
     private val garage = ButtonConfig("g", "Garage", IconKind.GARAGE, "cover.garage")
     private val light = ButtonConfig("l", "Light", IconKind.LIGHT, "light.hall", hold = false)
@@ -40,7 +42,8 @@ class CarTest {
         server.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse {
                 if (request.method == "POST") actions += request.url.encodedPath
-                return MockResponse(body = """{"state":"closed"}""")
+                val state = if ("binary_sensor" in request.url.encodedPath) doorState else if ("lock." in request.url.encodedPath) "unlocked" else "closed"
+                return MockResponse(body = """{"state":"$state"}""")
             }
         }
         server.start()
@@ -96,6 +99,27 @@ class CarTest {
         click(item.onClickDelegate)
         settle()
         assertEquals(listOf("/api/services/cover/toggle"), actions)
+    }
+
+    @Test fun tapOnADoorLockLocksUnlessToldToOpen() {
+        show(nuki)
+        val item = grid()[0]
+        assertEquals("Closed, unlocked", item.text.toString())
+        click(item.onClickDelegate)
+        waitFor { actions.isNotEmpty() }
+        assertEquals(listOf("/api/services/lock/lock"), actions)
+        show(nuki.copy(id = "o", tapOpens = true))
+        click(grid()[0].onClickDelegate)
+        waitFor { actions.size == 2 }
+        assertEquals("/api/services/lock/open", actions.last())
+    }
+
+    @Test fun carDoesNotLockAnOpenDoor() {
+        doorState = "on"
+        show(nuki)
+        click(grid()[0].onClickDelegate)
+        waitFor { Home.notes.value["n"] == Note.DOOR_OPEN }
+        assertEquals(emptyList<String>(), actions)
     }
 
     @Test fun buttonsThatDoNotFitGoBehindMore() {

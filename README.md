@@ -18,8 +18,8 @@ shows the real state of what it controls, and pressing it acts on it.
 - 🧩 **Up to nine buttons per widget**, three per row, and as many widgets as you want.
 - ⏱️ **Hold to confirm.** Protected buttons open a window with a ring that fills while you hold it,
   so nothing opens by accident from a pocket.
-- 🔐 **Made for smart locks.** Opening and locking are separate actions, each with its own entity:
-  unlatch by holding, lock with a tap.
+- 🔐 **Made for smart locks.** Locked, closed but unlocked, and open are three different states, the
+  last one from an optional door sensor. Open the door or unlock it by holding; lock it with a tap.
 - 🚗 **Android Auto.** The same buttons on the car screen, with a single tap.
 - ⚡ **Real time**, optionally, through a permanent connection. Otherwise the widgets refresh when
   pressed and about every 15 minutes.
@@ -86,7 +86,7 @@ java tools/Icons.java app/src/main/res/drawable build/pages
 ```
 
 It writes the Android drawables, and the pages whose screenshots are `docs/banner.png`
-(1280 × 640), `docs/icons.png` (1272 × 600) and `docs/icon.png` (512 × 512).
+(1280 × 640), `docs/icons.png` (1272 × 796) and `docs/icon.png` (512 × 512).
 
 ## 📄 License
 

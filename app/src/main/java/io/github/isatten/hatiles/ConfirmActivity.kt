@@ -12,7 +12,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -76,8 +76,9 @@ class ConfirmActivity : ComponentActivity() {
 }
 
 /**
- * Checks the current state, lets the user act and tells how it went. [chosen] is the side that
- * was pressed, so that in a lock only that circle shows the progress.
+ * Checks the current state, lets the user act and tells how it went. [chosen] is the phase that
+ * was asked for, so that in a lock only that circle shows the progress, and [offered] what there
+ * was to choose from then, which must not change while the lock moves.
  */
 @Composable
 private fun Confirm(button: ButtonConfig, close: () -> Unit) {
@@ -87,6 +88,7 @@ private fun Confirm(button: ButtonConfig, close: () -> Unit) {
     var attempt by remember { mutableIntStateOf(0) }
     var ready by remember { mutableStateOf(false) }
     var chosen by rememberSaveable { mutableStateOf<Phase?>(null) }
+    var offered by rememberSaveable { mutableStateOf<ArrayList<Phase>?>(null) }
     var result by rememberSaveable { mutableStateOf<Note?>(null) }
 
     LaunchedEffect(attempt) {
@@ -104,8 +106,10 @@ private fun Confirm(button: ButtonConfig, close: () -> Unit) {
     }
 
     val phase = if (ready) phaseOf(button, data.states, data.offline) else Phase.UNKNOWN
-    val blocked = ready && button.watched != null && data.offline
+    val blocked = ready && button.sources.isNotEmpty() && data.offline
     val failed = blocked || (result != null && result != Note.SENDING && result != Note.SENT)
+
+    val choices = offered ?: choicesOf(button, data.states)
 
     fun circle(side: Phase): Circle = when {
         !ready -> Circle.BUSY
@@ -117,10 +121,12 @@ private fun Confirm(button: ButtonConfig, close: () -> Unit) {
     fun press(side: Phase, command: Command?) {
         if (chosen != null) return
         chosen = side
+        offered = ArrayList(choices)
         Home.press(context, button, command)
     }
     fun retry() {
         chosen = null
+        offered = null
         result = null
         ready = false
         attempt++
@@ -132,18 +138,27 @@ private fun Confirm(button: ButtonConfig, close: () -> Unit) {
             Text(stringResource(it), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
 
-        val opening = openCommand(button)
-        val closing = closeCommand(button)
-        if (opening != null && closing != null) {
-            // "Unlock" or "Unlatch" say more than "Open", but only locks have them.
-            val open = if (isLock(opening.entity)) serviceLabel(opening.service) else stringResource(R.string.service_open)
-            val shut = stringResource(R.string.service_close)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                LockSide(open, stringResource(R.string.lock_hold, button.holdMs / 1000f)) {
-                    HoldCircle(button, Phase.OPEN, SIDE, open, circle(Phase.OPEN)) { press(Phase.OPEN, opening) }
-                }
-                LockSide(shut, stringResource(R.string.lock_tap)) {
-                    TapCircle(button, Phase.CLOSED, SIDE, shut, circle(Phase.CLOSED)) { press(Phase.CLOSED, closing) }
+        if (choices.isNotEmpty()) {
+            // The pictures of a door lock tell its actions apart, which those of the user can not.
+            val drawn = if (button.doorLock) button.copy(closedImage = null, openImage = null) else button
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(12.dp), maxItemsInEachRow = 2,
+            ) {
+                choices.forEach { side ->
+                    val command = commandTo(button, side) ?: return@forEach
+                    val name = choiceLabel(button, side, command)
+                    if (side == Phase.CLOSED) {
+                        // Securing needs no protection, but it has to be possible.
+                        val doorOpen = ready && chosen == null && wouldHitTheFrame(button, command, data.states)
+                        LockSide(name, stringResource(if (doorOpen) R.string.note_door_open else R.string.lock_tap)) {
+                            TapCircle(drawn, side, SIDE, name, if (doorOpen) Circle.DISABLED else circle(side)) { press(side, command) }
+                        }
+                    } else {
+                        LockSide(name, stringResource(R.string.lock_hold, button.holdMs / 1000f)) {
+                            HoldCircle(drawn, side, SIDE, name, circle(side)) { press(side, command) }
+                        }
+                    }
                 }
             }
         } else {
@@ -155,7 +170,7 @@ private fun Confirm(button: ButtonConfig, close: () -> Unit) {
             !ready -> stringResource(R.string.confirm_checking)
             blocked -> stringResource(if (data.authFailed) R.string.note_auth else R.string.note_offline)
             // Each side of a lock already says how to press it.
-            closing == null -> stringResource(R.string.confirm_hold, button.holdMs / 1000f)
+            choices.isEmpty() -> stringResource(R.string.confirm_hold, button.holdMs / 1000f)
             else -> null
         }
         if (message != null) Text(message, textAlign = TextAlign.Center)
@@ -186,7 +201,22 @@ private fun OverlayCard(close: () -> Unit, content: @Composable () -> Unit) {
 /** Width of each side of a lock: both fit in the narrowest phones. */
 private val SIDE = 120.dp
 
-/** One of the two things that can be asked of a lock: its picture, its name and how to press it. */
+@Composable
+private fun choiceLabel(button: ButtonConfig, side: Phase, command: Command): String = when {
+    button.doorLock -> stringResource(
+        when (side) {
+            Phase.OPEN -> R.string.door_open
+            Phase.UNLOCKED -> R.string.key_off
+            else -> R.string.key_on
+        },
+    )
+    side == Phase.CLOSED -> stringResource(R.string.service_close)
+    // "Unlock" or "Unlatch" say more than "Open", but only locks have them.
+    isLock(command.entity) -> serviceLabel(command.service)
+    else -> stringResource(R.string.service_open)
+}
+
+/** One of the things that can be asked of a lock: its picture, its name and how to press it. */
 @Composable
 private fun LockSide(name: String, how: String, picture: @Composable () -> Unit) {
     Column(Modifier.width(SIDE), Arrangement.spacedBy(4.dp), Alignment.CenterHorizontally) {

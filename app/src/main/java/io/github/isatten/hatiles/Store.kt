@@ -40,7 +40,7 @@ data class AppData(
 ) {
     val bases: List<String> get() = listOf(localUrl, externalUrl).filter { it.isNotEmpty() }
     val configured: Boolean get() = bases.isNotEmpty() && token.isNotEmpty()
-    val watched: Set<String> get() = widgets.values.flatMap { it.buttons }.mapNotNull { it.watched }.toSet()
+    val watched: Set<String> get() = widgets.values.flatMap { it.buttons }.flatMap { it.sources }.toSet()
     /** Buttons for the car; one that is in several widgets appears once. */
     val carButtons: List<ButtonConfig> get() =
         widgets.values.flatMap { it.buttons }.filter { it.car }.distinctBy { listOf(it.entity, it.service, it.name) }

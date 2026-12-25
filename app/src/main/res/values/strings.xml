@@ -141,4 +141,24 @@
     <string name="restored_spare">Some widgets are waiting: add a widget and choose them.</string>
     <string name="restore_failed">That file is not a valid backup.</string>
     <string name="spare_title">Use one from the backup</string>
+    <string name="open_app">Open HAtiles</string>
+    <string name="door_locked">Locked</string>
+    <string name="door_unlocked">Closed, unlocked</string>
+    <string name="door_turning">Turning…</string>
+    <string name="door_open">Open door</string>
+    <string name="key_off">Unlock</string>
+    <string name="key_on">Lock</string>
+    <string name="note_door_open">Close the door first</string>
+    <string name="latch">The lock can open the door</string>
+    <string name="latch_help">It pulls the latch, taking the key off first if needed.</string>
+    <string name="latch_missing">Home Assistant says that this lock can not pull the latch.</string>
+    <string name="key_entity">Entity that locks</string>
+    <string name="door_state">State of the door</string>
+    <string name="door_sensor">Door sensor (optional)</string>
+    <string name="door_sensor_help">Tells an unlocked door from an open one, and prevents locking while it is open.</string>
+    <string name="tap_title">With a single tap</string>
+    <string name="tap_help">In Android Auto, and in the widget if you turn holding off.</string>
+    <string name="tap_warning">Careful: an accidental tap in the car, or in the widget if you turn holding off, can open your home.</string>
+    <string name="hold_door_help">Pressing the widget opens a window to open the door, or to lock or unlock it; locking takes one tap.</string>
+    <string name="icon_door_wood">Wooden door</string>
 </resources>

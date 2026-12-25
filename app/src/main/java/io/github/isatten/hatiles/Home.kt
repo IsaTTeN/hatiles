@@ -21,6 +21,7 @@ enum class Note(@param:StringRes val label: Int) {
     AUTH(R.string.note_auth),
     REJECTED(R.string.note_rejected),
     UNKNOWN_STATE(R.string.note_unknown_state),
+    DOOR_OPEN(R.string.note_door_open),
 }
 
 /** Reads states and runs actions, keeping [Store] and [notes] up to date. */
@@ -73,13 +74,14 @@ object Home {
         val data = Store.data.value
         val client = client(data)
         val (base, states) = try {
-            client.states(setOf(button.watched ?: button.entity))
+            client.states(button.sources.ifEmpty { setOf(button.entity) })
         } catch (e: IOException) {
             markFailed(e)
             return if (e is AuthException) Note.AUTH else Note.OFFLINE
         }
         Store.update { it.copy(states = it.states + states.filterKeys(it.watched::contains)) }
         val command = wanted ?: resolveCommand(button, phaseOf(button, states, offline = false)) ?: return Note.UNKNOWN_STATE
+        if (wouldHitTheFrame(button, command, states)) return Note.DOOR_OPEN
         return try {
             client.call(base, domainOf(command.entity), command.service, command.entity)
             Note.SENT

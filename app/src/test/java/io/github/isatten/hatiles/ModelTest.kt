@@ -27,7 +27,7 @@ class ModelTest {
     }
 
     @Test fun lockOpensOrClosesOnlyFromAKnownState() {
-        val b = button(IconKind.SMART_LOCK, "lock.front")
+        val b = button(IconKind.PADLOCK, "lock.front")
         val unlatch = b.copy(service = "open")
         assertEquals(Command("lock.front", "unlock"), resolveCommand(b, Phase.CLOSED))
         assertEquals(Command("lock.front", "open"), resolveCommand(unlatch, Phase.CLOSED))
@@ -36,7 +36,7 @@ class ModelTest {
     }
 
     @Test fun lockCanOpenAndCloseWithDifferentEntities() {
-        val b = button(IconKind.SMART_LOCK, "button.unlatch").copy(closeEntity = "lock.front")
+        val b = button(IconKind.PADLOCK, "button.unlatch").copy(closeEntity = "lock.front")
         assertEquals("lock.front", b.watched)
         assertEquals(Command("button.unlatch", "press"), resolveCommand(b, Phase.CLOSED))
         assertEquals(Command("lock.front", "lock"), resolveCommand(b, Phase.OPEN))
@@ -46,6 +46,53 @@ class ModelTest {
         assertEquals(Command("switch.close", "toggle"), closeCommand(relays.copy(closeService = "toggle")))
         // Another kind of icon has a single action.
         assertNull(closeCommand(relays.copy(icon = IconKind.DOOR)))
+    }
+
+    private val nuki = button(IconKind.SMART_LOCK, "lock.nuki").copy(doorEntity = "binary_sensor.door")
+    private fun at(lock: String, door: String) = mapOf("lock.nuki" to lock, "binary_sensor.door" to door)
+
+    @Test fun unlockedDoorIsNotAnOpenDoor() {
+        assertEquals(setOf("lock.nuki", "binary_sensor.door"), nuki.sources)
+        assertEquals(Phase.CLOSED, phaseOf(nuki, at("locked", "off"), false))
+        assertEquals(Phase.UNLOCKED, phaseOf(nuki, at("unlocked", "off"), false))
+        assertEquals(Phase.OPEN, phaseOf(nuki, at("unlocked", "on"), false))
+        assertEquals(Phase.OPEN, phaseOf(nuki, at("locked", "on"), false))
+        assertEquals(Phase.UNLOCKED, phaseOf(nuki.copy(doorInverted = true), at("unlocked", "on"), false))
+        assertEquals(Phase.UNKNOWN, phaseOf(nuki, at("unlocked", "off"), true))
+        // A dead sensor can not say that the door is closed.
+        assertEquals(Phase.UNKNOWN, phaseOf(nuki, at("unlocked", "unavailable"), false))
+        assertEquals(Phase.CLOSED, phaseOf(nuki, at("locked", "unavailable"), false))
+        assertEquals(Phase.UNLOCKED, phaseOf(nuki.copy(doorEntity = null), at("unlocked", ""), false))
+    }
+
+    @Test fun doorLockOffersWhatMakesSense() {
+        assertEquals(listOf(Phase.OPEN, Phase.UNLOCKED), choicesOf(nuki, at("locked", "off")))
+        assertEquals(listOf(Phase.OPEN, Phase.CLOSED), choicesOf(nuki, at("unlocked", "off")))
+        assertEquals(listOf(Phase.OPEN, Phase.UNLOCKED, Phase.CLOSED), choicesOf(nuki, at("jammed", "off")))
+        assertEquals(listOf(Phase.UNLOCKED), choicesOf(nuki.copy(service = "unlock"), at("locked", "off")))
+        assertEquals(Command("lock.nuki", "open"), commandTo(nuki, Phase.OPEN))
+        assertEquals(Command("lock.nuki", "unlock"), commandTo(nuki, Phase.UNLOCKED))
+        assertEquals(Command("lock.nuki", "lock"), commandTo(nuki, Phase.CLOSED))
+        val pair = nuki.copy(entity = "button.unlatch", closeEntity = "lock.nuki")
+        assertEquals(Command("button.unlatch", "press"), commandTo(pair, Phase.OPEN))
+        assertEquals(Command("lock.nuki", "unlock"), commandTo(pair, Phase.UNLOCKED))
+        // Something that only opens never pretends to lock.
+        assertEquals(listOf(Phase.OPEN), choicesOf(pair.copy(closeEntity = null), emptyMap()))
+    }
+
+    @Test fun tapOnADoorLockDoesNotDependOnItsState() {
+        for (phase in Phase.entries) {
+            assertEquals(Command("lock.nuki", "lock"), resolveCommand(nuki, phase))
+            assertEquals(Command("lock.nuki", "open"), resolveCommand(nuki.copy(tapOpens = true), phase))
+        }
+    }
+
+    @Test fun keyIsNotTurnedWithTheDoorOpen() {
+        val lock = closeCommand(nuki)!!
+        assertEquals(true, wouldHitTheFrame(nuki, lock, at("unlocked", "on")))
+        assertEquals(false, wouldHitTheFrame(nuki, lock, at("unlocked", "off")))
+        assertEquals(false, wouldHitTheFrame(nuki, lock, at("unlocked", "unavailable")))
+        assertEquals(false, wouldHitTheFrame(nuki, openCommand(nuki)!!, at("unlocked", "on")))
     }
 
     @Test fun defaultsPerDomain() {

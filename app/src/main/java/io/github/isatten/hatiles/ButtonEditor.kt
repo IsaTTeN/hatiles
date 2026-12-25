@@ -32,7 +32,10 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 
 /** What an entity is being chosen for. */
-private enum class Role { OPENS, CLOSES, STATE }
+private enum class Role { OPENS, CLOSES, STATE, DOOR }
+
+/** Kinds of entity that can tell whether a door is open. */
+private val DOOR_SENSORS = setOf("binary_sensor", "cover", "input_boolean")
 
 /**
  * Form to edit a button, laid out by the column it is called from. It stores nothing: every
@@ -44,14 +47,19 @@ fun ButtonEditor(button: ButtonConfig, entities: List<Entity>?, onChange: (Butto
 
     IconPicker(button, onChange)
     OwnImages(button, onChange)
-    if (button.icon.family == Family.LOCK || isLock(button.entity)) LockActions(button, entities, onChange) { picking = it }
+    if (button.doorLock) DoorLockActions(button, entities, onChange) { picking = it }
+    else if (button.icon.family == Family.LOCK || isLock(button.entity)) LockActions(button, entities, onChange) { picking = it }
     else SingleAction(button, onChange) { picking = it }
     OutlinedTextField(
         button.name, { onChange(button.copy(name = it.take(40))) }, Modifier.fillMaxWidth(),
         label = { Text(stringResource(R.string.name)) }, singleLine = true,
     )
-    if (button.entity.isNotEmpty()) StateSource(button, onChange) { picking = Role.STATE }
+    // A door lock already tells its state, unless it is made of other things.
+    if (button.entity.isNotEmpty() && (!button.doorLock || button.lockEntity == null || button.stateEntity != null)) {
+        StateSource(button, onChange) { picking = Role.STATE }
+    }
     HoldOptions(button, onChange)
+    if (button.doorLock) TapAction(button, onChange)
     Toggle(stringResource(R.string.car), button.car) { onChange(button.copy(car = it)) }
 
     Text(
@@ -121,6 +129,46 @@ private fun LockActions(button: ButtonConfig, entities: List<Entity>?, onChange:
     }
 }
 
+/** The lock of a door: what opens it, what turns the key and what tells if the door is open. */
+@Composable
+private fun DoorLockActions(button: ButtonConfig, entities: List<Entity>?, onChange: (ButtonConfig) -> Unit, onPick: (Role) -> Unit) {
+    Text(stringResource(R.string.door_open), style = MaterialTheme.typography.titleMedium)
+    EntityField(stringResource(R.string.lock_open_entity), button.entity.ifEmpty { stringResource(R.string.choose) }) { onPick(Role.OPENS) }
+    if (isLock(button.entity)) {
+        Toggle(stringResource(R.string.latch), button.service != "unlock") { onChange(button.copy(service = if (it) UNLATCH else "unlock")) }
+        val unlatches = entities?.find { it.id == button.entity }?.unlatches ?: true
+        Text(stringResource(if (unlatches) R.string.latch_help else R.string.latch_missing), style = MaterialTheme.typography.bodySmall)
+    } else {
+        ServiceChips(servicesOf(button.entity), openCommand(button)?.service) { onChange(button.copy(service = it)) }
+    }
+
+    Text(stringResource(R.string.key_on), style = MaterialTheme.typography.titleMedium)
+    val sameEntity = stringResource(if (isLock(button.entity)) R.string.state_same else R.string.choose)
+    EntityField(stringResource(R.string.key_entity), button.closeEntity ?: sameEntity) { onPick(Role.CLOSES) }
+    closeCommand(button)?.let { command ->
+        ServiceChips(closeServicesOf(command.entity), command.service) { onChange(button.copy(closeService = it)) }
+    }
+
+    Text(stringResource(R.string.door_state), style = MaterialTheme.typography.titleMedium)
+    EntityField(stringResource(R.string.door_sensor), button.doorEntity ?: stringResource(R.string.state_none)) { onPick(Role.DOOR) }
+    if (button.doorEntity != null) Toggle(stringResource(R.string.inverted), button.doorInverted) { onChange(button.copy(doorInverted = it)) }
+    Text(stringResource(R.string.door_sensor_help), style = MaterialTheme.typography.bodySmall)
+}
+
+/** What a door lock does where there is no window to choose. */
+@Composable
+private fun TapAction(button: ButtonConfig, onChange: (ButtonConfig) -> Unit) {
+    if (closeCommand(button) == null || (openCommand(button) ?: unlockCommand(button)) == null) return
+    Text(stringResource(R.string.tap_title), style = MaterialTheme.typography.titleMedium)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FilterChip(!button.tapOpens, { onChange(button.copy(tapOpens = false)) }, { Text(stringResource(R.string.key_on)) })
+        FilterChip(button.tapOpens, { onChange(button.copy(tapOpens = true)) }, {
+            Text(stringResource(if (openCommand(button) != null) R.string.door_open else R.string.key_off))
+        })
+    }
+    Text(stringResource(if (button.tapOpens) R.string.tap_warning else R.string.tap_help), style = MaterialTheme.typography.bodySmall)
+}
+
 @Composable
 private fun StateSource(button: ButtonConfig, onChange: (ButtonConfig) -> Unit, onPick: () -> Unit) {
     val source = when (val watched = button.watched) {
@@ -136,8 +184,10 @@ private fun StateSource(button: ButtonConfig, onChange: (ButtonConfig) -> Unit, 
 
 @Composable
 private fun HoldOptions(button: ButtonConfig, onChange: (ButtonConfig) -> Unit) {
-    Toggle(stringResource(if (button.twoWay) R.string.hold_lock else R.string.hold), button.hold) { onChange(button.copy(hold = it)) }
+    val label = if (button.twoWay || button.doorLock) R.string.hold_lock else R.string.hold
+    Toggle(stringResource(label), button.hold) { onChange(button.copy(hold = it)) }
     if (button.twoWay) Text(stringResource(R.string.hold_lock_help), style = MaterialTheme.typography.bodySmall)
+    if (button.doorLock) Text(stringResource(R.string.hold_door_help), style = MaterialTheme.typography.bodySmall)
     if (button.hold) {
         // In steps of half a second.
         Text(stringResource(R.string.hold_seconds, button.holdMs / 1000f))
@@ -150,22 +200,31 @@ private fun HoldOptions(button: ButtonConfig, onChange: (ButtonConfig) -> Unit) 
 private fun RolePicker(role: Role, button: ButtonConfig, entities: List<Entity>?, onDismiss: () -> Unit, onPick: (ButtonConfig) -> Unit) {
     val none = when {
         role == Role.OPENS -> null
-        role == Role.CLOSES && !isLock(button.entity) -> stringResource(R.string.state_none)
+        role == Role.DOOR || (role == Role.CLOSES && !isLock(button.entity)) -> stringResource(R.string.state_none)
         else -> stringResource(R.string.state_default)
     }
     // Any entity can tell a state, but only some can be acted upon.
-    val candidates = if (role == Role.STATE) entities else entities?.filter { servicesOf(it.id).isNotEmpty() }
+    val candidates = when (role) {
+        Role.STATE -> entities
+        Role.DOOR -> entities?.filter { domainOf(it.id) in DOOR_SENSORS }
+        else -> entities?.filter { servicesOf(it.id).isNotEmpty() }
+    }
     EntityPicker(candidates, none, onDismiss) { entity ->
         onPick(
             when (role) {
                 Role.STATE -> button.copy(stateEntity = entity?.id)
+                Role.DOOR -> button.copy(doorEntity = entity?.id, doorInverted = false)
                 Role.CLOSES -> button.copy(closeEntity = entity?.id, closeService = null)
                 Role.OPENS -> if (entity == null) button
-                else button.copy(entity = entity.id, service = null, name = button.name.ifBlank { entity.name.take(40) })
+                else button.copy(entity = entity.id, service = defaultFor(button, entity), name = button.name.ifBlank { entity.name.take(40) })
             },
         )
     }
 }
+
+/** A door lock that can not pull the latch must not offer to open the door. */
+private fun defaultFor(button: ButtonConfig, entity: Entity) =
+    if (button.doorLock && isLock(entity.id) && !entity.unlatches) "unlock" else null
 
 /** Lets the user choose among the services of an entity, if there is more than one. */
 @Composable

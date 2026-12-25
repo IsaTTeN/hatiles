@@ -4,8 +4,11 @@ import kotlinx.serialization.Serializable
 
 const val MAX_BUTTONS = 9
 
-/** NONE: the button has no state to show. UNKNOWN: it should have one, but we don't know it. */
-enum class Phase { OPEN, CLOSED, OPENING, CLOSING, UNKNOWN, NONE }
+/**
+ * NONE: the button has no state to show. UNKNOWN: it should have one, but we don't know it.
+ * UNLOCKED is only for door locks: the key is off, but nobody gets in without pulling the latch.
+ */
+enum class Phase { OPEN, UNLOCKED, CLOSED, OPENING, CLOSING, UNKNOWN, NONE }
 
 /** One button, as configured by the user. */
 @Serializable
@@ -30,14 +33,27 @@ data class ButtonConfig(
     /** For lock icons: entity and service that close, when they are not those of [entity]. */
     val closeEntity: String? = null,
     val closeService: String? = null,
+    /** For door locks: sensor that tells whether the door itself is open. */
+    val doorEntity: String? = null,
+    val doorInverted: Boolean = false,
+    /** For door locks: whether a plain tap, as in the car, opens instead of locking. */
+    val tapOpens: Boolean = false,
 ) {
     /** Whether it has all it needs to be stored and used. */
     val isComplete: Boolean get() = entity.isNotEmpty() && name.isNotBlank()
 
+    /** The lock of a door, where taking the key off and opening are different things. */
+    val doorLock: Boolean get() = icon == IconKind.SMART_LOCK
     /** Opening and closing are different actions, each with its own picture in the overlay. */
-    val twoWay: Boolean get() = isLock(entity) || (icon.family == Family.LOCK && closeEntity != null)
+    val twoWay: Boolean get() = !doorLock && (isLock(entity) || (icon.family == Family.LOCK && closeEntity != null))
+    /** Of the entities of a door lock, the one that is a lock. */
+    val lockEntity: String? get() = listOfNotNull(entity, closeEntity).firstOrNull(::isLock)
     /** Entity whose state the icon shows; null if none can tell it. */
-    val watched: String? get() = stateEntity ?: listOfNotNull(entity, closeEntity.takeIf { twoWay }).firstOrNull { hasOwnState(icon, it) }
+    val watched: String? get() = stateEntity
+        ?: lockEntity.takeIf { doorLock }
+        ?: listOfNotNull(entity, closeEntity.takeIf { twoWay }).firstOrNull { hasOwnState(icon, it) }
+    /** Every entity that has to be read to know what to show. */
+    val sources: Set<String> get() = setOfNotNull(watched, doorEntity.takeIf { doorLock })
 }
 
 /** One widget on the home screen: its buttons, in order. */
@@ -50,9 +66,32 @@ data class WidgetConfig(
 
 /** What the button shows, given the last states read. */
 fun phaseOf(button: ButtonConfig, states: Map<String, String>, offline: Boolean): Phase {
-    val watched = button.watched ?: return Phase.NONE
+    if (button.sources.isEmpty()) return Phase.NONE
     if (offline) return Phase.UNKNOWN
-    val phase = when (states[watched]) {
+    if (!button.doorLock) return read(states[button.watched], button.inverted)
+    val door = doorOf(button, states)
+    val key = keyOf(button, states)
+    return when {
+        door == Phase.OPEN -> Phase.OPEN
+        // Without its sensor, "closed" would be a guess; a door with the key on is closed anyway.
+        door == Phase.UNKNOWN && key == Phase.UNLOCKED -> Phase.UNKNOWN
+        else -> key
+    }
+}
+
+/** Position of the key of a door lock: CLOSED if it is on; OPEN while it holds the latch. */
+fun keyOf(button: ButtonConfig, states: Map<String, String>): Phase {
+    val state = states[button.watched ?: return Phase.NONE]
+    val phase = read(state, button.inverted)
+    return if (phase == Phase.OPEN && state != "open") Phase.UNLOCKED else phase
+}
+
+/** Position of the door according to its sensor; NONE if there is no sensor. */
+fun doorOf(button: ButtonConfig, states: Map<String, String>): Phase =
+    if (button.doorLock && button.doorEntity != null) read(states[button.doorEntity], button.doorInverted) else Phase.NONE
+
+private fun read(state: String?, inverted: Boolean): Phase {
+    val phase = when (state) {
         "on", "open", "unlocked" -> Phase.OPEN
         "off", "closed", "locked" -> Phase.CLOSED
         // Media players tell what they are doing instead of being just on or off.
@@ -62,7 +101,7 @@ fun phaseOf(button: ButtonConfig, states: Map<String, String>, offline: Boolean)
         "closing", "locking" -> Phase.CLOSING
         else -> Phase.UNKNOWN
     }
-    if (!button.inverted) return phase
+    if (!inverted) return phase
     return when (phase) {
         Phase.OPEN -> Phase.CLOSED
         Phase.CLOSED -> Phase.OPEN
