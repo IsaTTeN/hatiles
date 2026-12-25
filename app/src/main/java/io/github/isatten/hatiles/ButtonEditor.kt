@@ -1,0 +1,211 @@
+package io.github.isatten.hatiles
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
+
+/** What an entity is being chosen for. */
+private enum class Role { OPENS, CLOSES, STATE }
+
+/**
+ * Form to edit a button, laid out by the column it is called from. It stores nothing: every
+ * change goes to [onChange]. While [entities] is null they are still loading.
+ */
+@Composable
+fun ButtonEditor(button: ButtonConfig, entities: List<Entity>?, onChange: (ButtonConfig) -> Unit, onDone: () -> Unit) {
+    var picking by remember { mutableStateOf<Role?>(null) }
+
+    IconPicker(button, onChange)
+    OwnImages(button, onChange)
+    if (button.icon.family == Family.LOCK || isLock(button.entity)) LockActions(button, entities, onChange) { picking = it }
+    else SingleAction(button, onChange) { picking = it }
+    OutlinedTextField(
+        button.name, { onChange(button.copy(name = it.take(40))) }, Modifier.fillMaxWidth(),
+        label = { Text(stringResource(R.string.name)) }, singleLine = true,
+    )
+    if (button.entity.isNotEmpty()) StateSource(button, onChange) { picking = Role.STATE }
+    HoldOptions(button, onChange)
+    Toggle(stringResource(R.string.car), button.car) { onChange(button.copy(car = it)) }
+
+    Text(
+        stringResource(if (button.isComplete) R.string.autosaved else R.string.incomplete), style = MaterialTheme.typography.bodySmall,
+        color = if (button.isComplete) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
+    )
+    Button(onDone) { Text(stringResource(R.string.done)) }
+
+    picking?.let { role ->
+        RolePicker(role, button, entities, onDismiss = { picking = null }) {
+            onChange(it)
+            picking = null
+        }
+    }
+}
+
+@Composable
+private fun IconPicker(button: ButtonConfig, onChange: (ButtonConfig) -> Unit) {
+    Text(stringResource(R.string.icon), style = MaterialTheme.typography.titleMedium)
+    Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
+        IconKind.entries.forEach { icon ->
+            Card(
+                {
+                    // A new button is protected by default unless it is a light, a switch…
+                    val hold = if (button.entity.isEmpty()) icon.family != Family.POWER else button.hold
+                    onChange(button.copy(icon = icon, hold = hold))
+                },
+                colors = CardDefaults.cardColors(
+                    if (icon == button.icon) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+                ),
+            ) {
+                Column(Modifier.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Row {
+                        Image(painterResource(icon.closed), null, Modifier.size(56.dp))
+                        Image(painterResource(icon.open), null, Modifier.size(56.dp))
+                    }
+                    Text(stringResource(icon.label))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SingleAction(button: ButtonConfig, onChange: (ButtonConfig) -> Unit, onPick: (Role) -> Unit) {
+    EntityField(stringResource(R.string.action_entity), button.entity.ifEmpty { stringResource(R.string.choose) }) { onPick(Role.OPENS) }
+    val services = servicesOf(button.entity)
+    if (services.size > 1) Text(stringResource(R.string.action), style = MaterialTheme.typography.titleMedium)
+    ServiceChips(services, openCommand(button)?.service) { onChange(button.copy(service = it)) }
+}
+
+/** A lock opens and closes with separate actions, which may even belong to different entities. */
+@Composable
+private fun LockActions(button: ButtonConfig, entities: List<Entity>?, onChange: (ButtonConfig) -> Unit, onPick: (Role) -> Unit) {
+    Text(stringResource(R.string.lock_open_title), style = MaterialTheme.typography.titleMedium)
+    EntityField(stringResource(R.string.lock_open_entity), button.entity.ifEmpty { stringResource(R.string.choose) }) { onPick(Role.OPENS) }
+    val unlatches = entities?.find { it.id == button.entity }?.unlatches ?: true
+    ServiceChips(servicesOf(button.entity), openCommand(button)?.service, enabled = { it != UNLATCH || unlatches }) {
+        onChange(button.copy(service = it))
+    }
+
+    Text(stringResource(R.string.lock_close_title), style = MaterialTheme.typography.titleMedium)
+    val sameEntity = stringResource(if (isLock(button.entity)) R.string.state_same else R.string.choose)
+    EntityField(stringResource(R.string.lock_close_entity), button.closeEntity ?: sameEntity) { onPick(Role.CLOSES) }
+    closeCommand(button)?.let { command ->
+        ServiceChips(closeServicesOf(command.entity), command.service) { onChange(button.copy(closeService = it)) }
+    }
+}
+
+@Composable
+private fun StateSource(button: ButtonConfig, onChange: (ButtonConfig) -> Unit, onPick: () -> Unit) {
+    val source = when (val watched = button.watched) {
+        null -> stringResource(R.string.state_none)
+        button.stateEntity -> watched
+        button.entity -> stringResource(R.string.state_same)
+        else -> watched
+    }
+    EntityField(stringResource(R.string.state_entity), source, onPick)
+    if (button.watched == null) Text(stringResource(R.string.state_none_help), style = MaterialTheme.typography.bodySmall)
+    else Toggle(stringResource(R.string.inverted), button.inverted) { onChange(button.copy(inverted = it)) }
+}
+
+@Composable
+private fun HoldOptions(button: ButtonConfig, onChange: (ButtonConfig) -> Unit) {
+    Toggle(stringResource(if (button.twoWay) R.string.hold_lock else R.string.hold), button.hold) { onChange(button.copy(hold = it)) }
+    if (button.twoWay) Text(stringResource(R.string.hold_lock_help), style = MaterialTheme.typography.bodySmall)
+    if (button.hold) {
+        // In steps of half a second.
+        Text(stringResource(R.string.hold_seconds, button.holdMs / 1000f))
+        Slider(button.holdMs / 500f, { onChange(button.copy(holdMs = it.roundToInt() * 500)) }, valueRange = 1f..10f, steps = 8)
+    }
+}
+
+/** Entity picker for one of the roles; answers with the button already changed. */
+@Composable
+private fun RolePicker(role: Role, button: ButtonConfig, entities: List<Entity>?, onDismiss: () -> Unit, onPick: (ButtonConfig) -> Unit) {
+    val none = when {
+        role == Role.OPENS -> null
+        role == Role.CLOSES && !isLock(button.entity) -> stringResource(R.string.state_none)
+        else -> stringResource(R.string.state_default)
+    }
+    // Any entity can tell a state, but only some can be acted upon.
+    val candidates = if (role == Role.STATE) entities else entities?.filter { servicesOf(it.id).isNotEmpty() }
+    EntityPicker(candidates, none, onDismiss) { entity ->
+        onPick(
+            when (role) {
+                Role.STATE -> button.copy(stateEntity = entity?.id)
+                Role.CLOSES -> button.copy(closeEntity = entity?.id, closeService = null)
+                Role.OPENS -> if (entity == null) button
+                else button.copy(entity = entity.id, service = null, name = button.name.ifBlank { entity.name.take(40) })
+            },
+        )
+    }
+}
+
+/** Lets the user choose among the services of an entity, if there is more than one. */
+@Composable
+private fun ServiceChips(services: List<String>, current: String?, enabled: (String) -> Boolean = { true }, onPick: (String) -> Unit) {
+    if (services.size < 2) return
+    Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
+        services.forEach { FilterChip(it == current, { onPick(it) }, { Text(serviceLabel(it)) }, enabled = enabled(it)) }
+    }
+}
+
+@Composable
+private fun EntityField(label: String, value: String, onClick: () -> Unit) {
+    OutlinedCard(onClick, Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp)) {
+            Text(label, style = MaterialTheme.typography.labelMedium)
+            Text(value, style = MaterialTheme.typography.bodyLarge)
+        }
+    }
+}
+
+@Composable
+private fun Toggle(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+        Text(label, Modifier.weight(1f))
+        Switch(checked, onChange)
+    }
+}
+
+@Composable
+fun serviceLabel(service: String) = stringResource(
+    when (service) {
+        "turn_on" -> R.string.service_turn_on
+        "turn_off" -> R.string.service_turn_off
+        "open_cover", "open_valve" -> R.string.service_open
+        "close_cover", "close_valve" -> R.string.service_close
+        "stop_cover" -> R.string.service_stop
+        "lock" -> R.string.service_lock
+        "unlock" -> R.string.service_unlock
+        "open" -> R.string.service_unlatch
+        "press" -> R.string.service_press
+        else -> R.string.service_toggle
+    },
+)

@@ -25,6 +25,8 @@ data class AppData(
     val externalUrl: String = "",
     @Transient val token: String = "",
     val live: Boolean = false,
+    /** How much of the wallpaper shows through the background of the widgets, in percent. */
+    val transparency: Int = 0,
     val widgets: Map<Int, WidgetConfig> = emptyMap(),
     val states: Map<String, String> = emptyMap(),
     /** The last attempt to read the states failed, so [states] can't be trusted. */

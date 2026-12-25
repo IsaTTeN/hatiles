@@ -2,15 +2,7 @@ package io.github.isatten.hatiles
 
 import android.content.Context
 import androidx.annotation.StringRes
-import androidx.work.CoroutineWorker
-import androidx.work.ExistingPeriodicWorkPolicy
-import androidx.work.ExistingWorkPolicy
-import androidx.work.OneTimeWorkRequestBuilder
-import androidx.work.PeriodicWorkRequestBuilder
-import androidx.work.WorkManager
-import androidx.work.WorkerParameters
 import java.io.IOException
-import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -59,7 +51,7 @@ object Home {
     }
 
     /** Runs the button's action in the background; does nothing if it is already being sent. */
-    fun press(context: Context, button: ButtonConfig): Job? {
+    fun press(context: Context, button: ButtonConfig, command: Command? = null): Job? {
         var accepted = false
         notes.update {
             accepted = it[button.id] != Note.SENDING
@@ -67,7 +59,7 @@ object Home {
         }
         if (!accepted) return null
         return scope.launch {
-            val result = send(button)
+            val result = send(button, command)
             notes.update { it + (button.id to result) }
             if (result == Note.SENT || result == Note.UNCONFIRMED) Sync.followUp(context)
             scope.launch {
@@ -77,19 +69,19 @@ object Home {
         }
     }
 
-    private suspend fun send(button: ButtonConfig): Note {
+    private suspend fun send(button: ButtonConfig, wanted: Command?): Note {
         val data = Store.data.value
         val client = client(data)
         val (base, states) = try {
-            client.states(setOfNotNull(button.entity, button.watched))
+            client.states(setOf(button.watched ?: button.entity))
         } catch (e: IOException) {
             markFailed(e)
             return if (e is AuthException) Note.AUTH else Note.OFFLINE
         }
         Store.update { it.copy(states = it.states + states.filterKeys(it.watched::contains)) }
-        val service = resolveService(button, states[button.entity]) ?: return Note.UNKNOWN_STATE
+        val command = wanted ?: resolveCommand(button, phaseOf(button, states, offline = false)) ?: return Note.UNKNOWN_STATE
         return try {
-            client.call(base, domainOf(button.entity), service, button.entity)
+            client.call(base, domainOf(command.entity), command.service, command.entity)
             Note.SENT
         } catch (_: UnconfirmedException) {
             Note.UNCONFIRMED
@@ -98,42 +90,5 @@ object Home {
         } catch (_: IOException) {
             Note.REJECTED
         }
-    }
-}
-
-/** Refreshes that don't depend on the live service. */
-object Sync {
-    fun schedule(context: Context) {
-        WorkManager.getInstance(context).enqueueUniquePeriodicWork(
-            "refresh", ExistingPeriodicWorkPolicy.KEEP,
-            PeriodicWorkRequestBuilder<RefreshWorker>(15, TimeUnit.MINUTES).build(),
-        )
-    }
-
-    /** After an action, watches the door move until it has had time to finish. */
-    fun followUp(context: Context) {
-        WorkManager.getInstance(context).enqueueUniqueWork(
-            "follow-up", ExistingWorkPolicy.REPLACE, OneTimeWorkRequestBuilder<FollowUpWorker>().build(),
-        )
-    }
-}
-
-class RefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
-    override suspend fun doWork(): Result {
-        LiveService.sync(applicationContext)
-        Home.refresh()
-        updateWidgets(applicationContext)
-        return Result.success()
-    }
-}
-
-class FollowUpWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
-    override suspend fun doWork(): Result {
-        for (seconds in listOf(1, 3, 6, 10, 15, 25)) {
-            delay(seconds * 1000L)
-            Home.refresh()
-        }
-        updateWidgets(applicationContext)
-        return Result.success()
     }
 }

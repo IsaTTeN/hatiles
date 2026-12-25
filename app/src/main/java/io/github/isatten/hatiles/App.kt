@@ -4,10 +4,12 @@ import android.app.Application
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
+/** Loads the stored data and redraws the widgets whenever something they show changes. */
 class App : Application() {
     override fun onCreate() {
         super.onCreate()
@@ -18,8 +20,15 @@ class App : Application() {
                 .collect { updateWidgets(this@App) }
         }
     }
+
+    /** The language of the app or the phone may have changed. */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        Home.scope.launch { updateWidgets(this@App) }
+    }
 }
 
+/** Brings the live connection back after a restart or an update of the app. */
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Intent.ACTION_BOOT_COMPLETED && intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return

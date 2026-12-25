@@ -6,6 +6,8 @@ import android.content.ComponentName
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Color
+import android.net.Uri
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
@@ -16,7 +18,10 @@ import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.compose
 import androidx.test.core.app.ApplicationProvider
 import java.io.File
+import java.io.IOException
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -42,6 +47,7 @@ class WidgetRenderTest {
         ButtonConfig("8", "Portal", IconKind.DOOR, "button.h"),
         ButtonConfig("9", "Jardín", IconKind.GATE, "cover.i"),
     )
+    private lateinit var last: Bitmap
     private val states = mapOf(
         "cover.a" to "closed", "cover.b" to "open", "binary_sensor.c" to "on", "lock.d" to "locked", "lock.e" to "unlocked",
         "light.f" to "on", "switch.g" to "off", "cover.i" to "opening",
@@ -53,8 +59,8 @@ class WidgetRenderTest {
         else -> emptyList()
     }
 
-    private fun render(file: String, count: Int, width: Int, height: Int, offline: Boolean = false): List<String> {
-        Store.update { AppData(widgets = mapOf(5 to WidgetConfig(buttons.take(count))), states = states, offline = offline, syncedAt = 1) }
+    private fun render(file: String, count: Int, width: Int, height: Int, offline: Boolean = false, transparency: Int = 0, from: List<ButtonConfig> = buttons): List<String> {
+        Store.update { AppData(widgets = mapOf(5 to WidgetConfig(from.take(count))), transparency = transparency, states = states, offline = offline, syncedAt = 1) }
         val info = AppWidgetProviderInfo().apply { provider = ComponentName(context, ButtonsReceiver::class.java) }
         shadowOf(AppWidgetManager.getInstance(context)).addBoundWidget(5, info)
         val views = runBlocking {
@@ -70,6 +76,7 @@ class WidgetRenderTest {
         root.draw(Canvas(bitmap))
         File("build").mkdirs()
         File("build/widget-$file.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        last = bitmap
         return texts(root)
     }
 
@@ -85,5 +92,31 @@ class WidgetRenderTest {
     @Test @Config(qualifiers = "es-xhdpi") fun offlineShowsNoState() {
         val texts = render("offline", 6, 330, 270, offline = true)
         assertTrue(texts.toString(), "Cerrada" !in texts && "Sin datos" in texts)
+    }
+
+    @Test @Config(qualifiers = "es-xhdpi") fun fullyTransparentBackground() {
+        render("transparent", 9, 330, 400, transparency = 100)
+        assertEquals(0, Color.alpha(last.getPixel(last.width / 2, 6)))
+        render("opaque", 9, 330, 400)
+        assertTrue(Color.alpha(last.getPixel(last.width / 2, 6)) > 200)
+    }
+
+    @Test @Config(qualifiers = "es-xhdpi") fun uploadedPictureReplacesTheIcon() {
+        val file = File(context.cacheDir, "big.png")
+        val big = Bitmap.createBitmap(1200, 600, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.MAGENTA) }
+        file.outputStream().use { big.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        val name = runBlocking { Images.import(context, Uri.fromFile(file)) }
+        val stored = Images.load(context, name, 512)!!
+        assertEquals(512 to 256, stored.width to stored.height)
+        val modern = listOf(IconKind.GARAGE_MODERN, IconKind.GATE_MODERN, IconKind.GATE_SINGLE)
+            .mapIndexed { i, icon -> ButtonConfig("m$i", "Moderno", icon, listOf("cover.a", "cover.b", "cover.i")[i]) }
+        render("own", 4, 330, 270, from = listOf(buttons[0].copy(closedImage = name)) + modern)
+        val pixels = IntArray(last.width * last.height).also { last.getPixels(it, 0, last.width, 0, 0, last.width, last.height) }
+        assertTrue(pixels.count { it == Color.MAGENTA } > 1000)
+    }
+
+    @Test fun unreadableFileIsRejected() {
+        val file = File(context.cacheDir, "bad.png").apply { writeText("not an image") }
+        assertThrows(IOException::class.java) { runBlocking { Images.import(context, Uri.fromFile(file)) } }
     }
 }

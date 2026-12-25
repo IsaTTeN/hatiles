@@ -2,16 +2,15 @@ package io.github.isatten.hatiles
 
 import android.appwidget.AppWidgetManager
 import android.content.Context
-import android.content.Intent
 import android.text.format.DateFormat
 import androidx.annotation.DrawableRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.net.toUri
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.Image
@@ -32,6 +31,7 @@ import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.provideContent
 import androidx.glance.appwidget.updateAll
 import androidx.glance.background
+import androidx.glance.color.ColorProvider
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.Column
@@ -46,16 +46,33 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
-import androidx.glance.color.ColorProvider
-import androidx.compose.ui.graphics.Color
+import androidx.glance.unit.ColorProvider
 import java.util.Date
 import kotlinx.coroutines.withTimeoutOrNull
 
-private val TEXT = ColorProvider(day = Color(0xFF1B2530), night = Color(0xFFF2F5F8))
-private val MUTED = ColorProvider(day = Color(0xFF52616F), night = Color(0xFFAFBCC8))
+private val WHITE = ColorProvider(day = Color.White, night = Color.White)
+
+/** Colours of the texts, which depend on what is behind them. */
+private class Ink(val text: ColorProvider, val muted: ColorProvider, val pill: GlanceModifier)
+
+private val ON_BACKGROUND = Ink(
+    text = ColorProvider(day = Color(0xFF1B2530), night = Color(0xFFF2F5F8)),
+    muted = ColorProvider(day = Color(0xFF52616F), night = Color(0xFFAFBCC8)),
+    pill = GlanceModifier,
+)
+
+/** The colour of the wallpaper is unknown, so texts bring their own dark background. */
+private val ON_WALLPAPER = Ink(
+    text = WHITE, muted = WHITE,
+    pill = GlanceModifier.background(ImageProvider(R.drawable.text_pill)).padding(horizontal = 6.dp),
+)
+
+/** Transparency, in percent, from which the wallpaper matters more than the background. */
+private const val SEE_THROUGH = 40
 
 suspend fun updateWidgets(context: Context) = ButtonsWidget().updateAll(context)
 
+/** Entry point of the widget. Renaming it would remove the widgets already placed by the users. */
 class ButtonsReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget = ButtonsWidget()
 
@@ -70,6 +87,7 @@ class ButtonsReceiver : GlanceAppWidgetReceiver() {
     }
 }
 
+/** Grid of up to 3 × 3 buttons that adapts to the size it is given. */
 class ButtonsWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Exact
 
@@ -87,10 +105,13 @@ class ButtonsWidget : GlanceAppWidget() {
 private fun Content(widgetId: Int, data: AppData, notes: Map<String, Note>) {
     val context = LocalContext.current
     val buttons = data.widgets[widgetId]?.buttons.orEmpty()
-    val frame = GlanceModifier.fillMaxSize().background(ImageProvider(R.drawable.widget_background)).padding(8.dp)
+    val ink = if (data.transparency > SEE_THROUGH) ON_WALLPAPER else ON_BACKGROUND
+    val frame = GlanceModifier.fillMaxSize()
+        .background(ImageProvider(R.drawable.widget_background), alpha = if (buttons.isEmpty()) 1f else 1f - data.transparency / 100f)
+        .padding(8.dp)
     if (buttons.isEmpty()) {
         Box(frame.clickable(actionStartActivity(WidgetConfigActivity.intent(context, widgetId))), Alignment.Center) {
-            Text(context.getString(R.string.widget_empty), style = TextStyle(TEXT, 14.sp, textAlign = TextAlign.Center))
+            Text(context.getString(R.string.widget_empty), style = TextStyle(ON_BACKGROUND.text, 14.sp, textAlign = TextAlign.Center))
         }
         return
     }
@@ -106,73 +127,81 @@ private fun Content(widgetId: Int, data: AppData, notes: Map<String, Note>) {
                 row.forEach { button ->
                     Cell(
                         GlanceModifier.defaultWeight().fillMaxHeight(), widgetId, button,
-                        phaseOf(button, data.states, data.offline), notes[button.id], cellWidth, cellHeight,
+                        phaseOf(button, data.states, data.offline), notes[button.id], cellWidth, cellHeight, ink,
                     )
                 }
                 repeat(columns - row.size) { Spacer(GlanceModifier.defaultWeight()) }
             }
         }
-        if (footer) {
-            val time = if (data.syncedAt == 0L) "–" else DateFormat.getTimeFormat(context).format(Date(data.syncedAt))
-            val text = when {
-                data.authFailed -> context.getString(R.string.note_auth)
-                data.offline -> context.getString(R.string.footer_offline, time)
-                else -> context.getString(R.string.footer_synced, time)
-            }
-            Text(
-                text, maxLines = 1, style = TextStyle(MUTED, 10.sp, textAlign = TextAlign.Center),
-                modifier = GlanceModifier.fillMaxWidth().padding(top = 2.dp).clickable(actionRunCallback<RefreshAction>()),
-            )
-        }
+        if (footer) Footer(data, ink)
+    }
+}
+
+/** When the states were last read. Tapping it reads them again. */
+@Composable
+private fun Footer(data: AppData, ink: Ink) {
+    val context = LocalContext.current
+    val time = if (data.syncedAt == 0L) "–" else DateFormat.getTimeFormat(context).format(Date(data.syncedAt))
+    val text = when {
+        data.authFailed -> context.getString(R.string.note_auth)
+        data.offline -> context.getString(R.string.footer_offline, time)
+        else -> context.getString(R.string.footer_synced, time)
+    }
+    Box(GlanceModifier.fillMaxWidth().padding(top = 2.dp).clickable(actionRunCallback<RefreshAction>()), Alignment.Center) {
+        Text(text, ink.pill, TextStyle(ink.muted, 10.sp, textAlign = TextAlign.Center), maxLines = 1)
     }
 }
 
 @Composable
 private fun Cell(
     modifier: GlanceModifier, widgetId: Int, button: ButtonConfig, phase: Phase, note: Note?, width: Dp, height: Dp,
+    ink: Ink,
 ) {
     val context = LocalContext.current
     val state = note?.label?.let(context::getString) ?: labelOf(button.icon, phase)?.let(context::getString)
     val showState = height >= 84.dp
     val tile = minOf(width - 8.dp, height - (if (showState) 38.dp else 22.dp)).coerceIn(28.dp, 104.dp)
-    val onClick: Action = if (button.hold) {
-        actionStartActivity(
-            Intent(context, ConfirmActivity::class.java)
-                // The data makes each button's PendingIntent distinct.
-                .setData("hatiles://button/$widgetId/${button.id}".toUri())
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
-        )
-    } else {
-        actionRunCallback<PressAction>(actionParametersOf(PressAction.WIDGET to widgetId, PressAction.BUTTON to button.id))
-    }
-    Column(modifier.clickable(onClick), Alignment.Vertical.CenterVertically, Alignment.Horizontal.CenterHorizontally) {
+    Column(modifier.clickable(actionOf(context, widgetId, button)), Alignment.Vertical.CenterVertically, Alignment.Horizontal.CenterHorizontally) {
         Box(
             GlanceModifier.size(tile).background(ImageProvider(tileOf(button.icon, phase, note))),
             Alignment.Center,
         ) {
             Image(
-                ImageProvider(drawableOf(button.icon, phase)),
+                imageOf(button, phase)?.let { Images.load(context, it, Images.SMALL) }?.let(::ImageProvider)
+                    ?: ImageProvider(drawableOf(button.icon, phase)),
                 contentDescription = listOfNotNull(button.name, state).joinToString(", "),
                 modifier = GlanceModifier.size(tile * 0.8f),
             )
-            if (phase == Phase.UNKNOWN) {
-                // Lock, light and switch icons have no neutral drawing: say it on top of them.
-                Box(GlanceModifier.fillMaxSize(), Alignment.TopEnd) {
-                    Box(GlanceModifier.size(20.dp).background(ImageProvider(R.drawable.badge_unknown)), Alignment.Center) {
-                        Text("?", style = TextStyle(ColorProvider(Color.White, Color.White), 13.sp, FontWeight.Bold))
-                    }
-                }
-            }
+            // Lock, light and switch icons have no neutral drawing: say it on top of them.
+            if (phase == Phase.UNKNOWN) UnknownBadge()
         }
         val name = if (showState || note == null) button.name else state.orEmpty()
-        Text(name, maxLines = 1, style = TextStyle(TEXT, 12.sp, FontWeight.Medium, textAlign = TextAlign.Center))
-        if (showState) {
-            // Kept when empty so that the row stays aligned.
-            Text(state.orEmpty(), maxLines = 1, style = TextStyle(MUTED, 11.sp, textAlign = TextAlign.Center))
+        Column(ink.pill, horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(name, style = TextStyle(ink.text, 12.sp, FontWeight.Medium, textAlign = TextAlign.Center), maxLines = 1)
+            if (showState && state != null) {
+                Text(state, maxLines = 1, style = TextStyle(ink.muted, 11.sp, textAlign = TextAlign.Center))
+            }
+        }
+        // Holds the place of the missing state so that the row stays aligned.
+        if (showState && state == null) Text("", style = TextStyle(ink.muted, 11.sp))
+    }
+}
+
+@Composable
+private fun UnknownBadge() {
+    Box(GlanceModifier.fillMaxSize(), Alignment.TopEnd) {
+        Box(GlanceModifier.size(20.dp).background(ImageProvider(R.drawable.badge_unknown)), Alignment.Center) {
+            Text("?", style = TextStyle(WHITE, 13.sp, FontWeight.Bold))
         }
     }
 }
 
+/** Protected buttons open the overlay; the rest act right away. */
+private fun actionOf(context: Context, widgetId: Int, button: ButtonConfig): Action =
+    if (button.hold) actionStartActivity(ConfirmActivity.intent(context, widgetId, button.id))
+    else actionRunCallback<PressAction>(actionParametersOf(PressAction.WIDGET to widgetId, PressAction.BUTTON to button.id))
+
+/** Background of an icon: green is safe, orange deserves a look, blue is on its way. */
 @DrawableRes
 private fun tileOf(icon: IconKind, phase: Phase, note: Note?): Int = when {
     note == Note.SENDING || note == Note.SENT -> R.drawable.tile_busy
@@ -183,6 +212,7 @@ private fun tileOf(icon: IconKind, phase: Phase, note: Note?): Int = when {
     else -> R.drawable.tile_neutral
 }
 
+/** Tap on a button without protection. */
 class PressAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         val button = Store.data.value.button(parameters[WIDGET] ?: return, parameters[BUTTON]) ?: return
@@ -196,6 +226,7 @@ class PressAction : ActionCallback {
     }
 }
 
+/** Tap on the footer. */
 class RefreshAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         LiveService.sync(context)

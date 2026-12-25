@@ -1,55 +1,88 @@
-![HAtiles: home screen widgets for Home Assistant](docs/banner.png)
+<p align="center">
+  <img src="docs/banner.png" alt="HAtiles: home screen widgets for Home Assistant">
+</p>
 
-# HAtiles
+<p align="center">
+  <img src="https://img.shields.io/badge/Android-12%2B-3DDC84?logo=android&logoColor=white" alt="Android 12 or later">
+  <img src="https://img.shields.io/badge/Android%20Auto-supported-3DDC84?logo=androidauto&logoColor=white" alt="Android Auto">
+  <img src="https://img.shields.io/badge/Home%20Assistant-widgets-18BCF2?logo=homeassistant&logoColor=white" alt="Home Assistant">
+  <img src="https://img.shields.io/badge/Kotlin-Compose%20%2B%20Glance-7F52FF?logo=kotlin&logoColor=white" alt="Kotlin, Compose and Glance">
+</p>
 
-Android home screen widgets for Home Assistant: up to nine buttons (3 × 3) with icons that
-show the real state of garage doors, doors, locks, lights and switches.
+**HAtiles** puts your garage, doors, locks and lights on the home screen of your phone. Each icon
+shows the real state of what it controls, and pressing it acts on it.
 
-- **Hold to confirm.** A protected button opens an overlay where a ring fills while you hold
-  it (2 seconds by default). Android only delivers plain taps to widgets, hence the overlay.
-- **Separate state and action.** A garage can be driven by a relay (`switch`) and show the
-  state of a sensor (`binary_sensor`). A relay alone never pretends to know if a door is open.
-- **Each action is sent once.** It is never retried, because repeating a toggle would undo it.
-- **Local and external URL**, tried in that order. The token is encrypted with the Android Keystore.
-- **Real time (optional)** through a permanent WebSocket connection. Otherwise the widgets
-  refresh when pressed and about every 15 minutes.
-- **Android Auto.** The same buttons on the car screen. Cars have no press-and-hold, so protected
-  buttons ask for confirmation instead.
+## ✨ Features
 
-Requires Android 12 or later. Available in English and Spanish.
+- 🧩 **Up to nine buttons per widget**, three per row, and as many widgets as you want.
+- ⏱️ **Hold to confirm.** Protected buttons open a window with a ring that fills while you hold it,
+  so nothing opens by accident from a pocket.
+- 🔐 **Made for smart locks.** Opening and locking are separate actions, each with its own entity:
+  unlatch by holding, lock with a tap.
+- 🚗 **Android Auto.** The same buttons on the car screen, with a single tap.
+- ⚡ **Real time**, optionally, through a permanent connection. Otherwise the widgets refresh when
+  pressed and about every 15 minutes.
+- 🎨 **Yours.** Adjustable transparency, your own images as icons, and drag and drop to reorder.
+- 🌍 **English and Spanish.**
 
-## Setup
+## 🖼️ Icons
 
-1. Create a long-lived access token in Home Assistant (your profile › Security).
-2. Open the app, enter the URL and the token, and tap *Save and test*.
-3. Tap *Add widget*, or add it from the launcher, and choose its buttons.
+<p align="center">
+  <img src="docs/icons.png" alt="The built-in icons, off and on">
+</p>
 
-With a plain `http` local URL, a server at that same address on another Wi-Fi network could
-capture the token. Leave the local URL empty and use only `https` if that is a concern.
+## 🚀 Getting started
 
-## Android Auto
+1. In Home Assistant, create a long-lived access token: your profile › *Security*.
+2. Open HAtiles, enter the URL and the token, and tap **Save and test**.
+3. Tap **Add widget** and choose its buttons.
 
-Android Auto only lists this kind of app in a real car when it was installed from Google Play; an
+> [!TIP]
+> If a relay (`switch`) drives your garage, also choose the sensor that knows whether it is open,
+> under *State shown by the icon*. A relay that is off says nothing about the door.
+
+### Android Auto
+
+Android Auto only lists this kind of app in a real car if it was installed from Google Play; an
 internal test track is enough. To try it without a car, use the
 [Desktop Head Unit](https://developer.android.com/training/cars/testing/dhu).
 
-## Development
+## 🛡️ Safety
 
-```
+- **Every action is sent once** and never retried: repeating a toggle would undo it.
+- **A state that is not known is shown as such**, with a “?”, instead of the last one seen.
+- **The token is encrypted** with a key of the Android Keystore and left out of backups.
+- **The local URL is tried first on any network.** Over plain `http`, a server at that same address
+  on another Wi-Fi could capture the token. If that worries you, use only an `https` URL.
+
+## 🛠️ Development
+
+```sh
 ./gradlew testDebugUnitTest assembleDebug lintDebug
 ```
 
-The APK is left in `app/build/outputs/apk/debug/`, and pictures of the widget drawn by the
-tests in `app/build/widget-*.png`.
+The APK is left in `app/build/outputs/apk/debug/`. The tests draw the real widget and leave the
+pictures in `app/build/widget-*.png`.
 
-Icons are generated; edit `tools/Icons.java` and run:
+| File | What is in it |
+| --- | --- |
+| `Model`, `Icons`, `Services` | What a button is, what it shows and what it does: plain logic, easy to test |
+| `Store` | Everything that is saved, in memory and on disk |
+| `HaClient`, `HaMessages` | REST and WebSocket access to Home Assistant |
+| `Home`, `Sync`, `LiveService` | Reading states and running actions: on demand, periodically and in real time |
+| `ButtonsWidget` | The widget (Glance) |
+| `ConfirmActivity`, `Circles` | The window with the ring |
+| `MainActivity`, `WidgetConfigActivity`, `ButtonEditor`… | Settings (Compose) |
+| `CarService` | Android Auto |
 
-```
+All the artwork is code. Edit `tools/Icons.java` and run:
+
+```sh
 java tools/Icons.java app/src/main/res/drawable build/pages
 ```
 
-It also writes the pages that `docs/icon.png` (512 × 512) and `docs/banner.png` (1280 × 640) are
-screenshots of.
+It writes the Android drawables, and the pages whose screenshots are `docs/banner.png`
+(1280 × 640), `docs/icons.png` (1272 × 600) and `docs/icon.png` (512 × 512).
 
 ---
 

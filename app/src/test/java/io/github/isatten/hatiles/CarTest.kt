@@ -4,7 +4,6 @@ import android.os.Looper
 import androidx.car.app.OnDoneCallback
 import androidx.car.app.model.GridItem
 import androidx.car.app.model.GridTemplate
-import androidx.car.app.model.MessageTemplate
 import androidx.car.app.model.OnClickDelegate
 import androidx.car.app.testing.ScreenController
 import androidx.car.app.testing.TestCarContext
@@ -89,24 +88,14 @@ class CarTest {
         assertEquals("Closed", items[0].text.toString())
     }
 
-    @Test fun protectedButtonIsOnlySentAfterConfirming() {
-        click(grid()[0].onClickDelegate)
-        settle()
-        assertEquals(emptyList<String>(), actions)
-        val confirm = car.getCarService(TestScreenManager::class.java).screensPushed.last() as CarConfirmScreen
-        ScreenController(confirm).moveToState(Lifecycle.State.STARTED)
-        waitFor { (confirm.onGetTemplate() as MessageTemplate).actions.size == 2 }
-        click((confirm.onGetTemplate() as MessageTemplate).actions[0].onClickDelegate)
+    @Test fun oneTapSendsEvenAProtectedButtonAndABounceIsIgnored() {
+        val item = grid()[0]
+        click(item.onClickDelegate)
+        click(item.onClickDelegate)
         waitFor { actions.isNotEmpty() }
+        click(item.onClickDelegate)
         settle()
         assertEquals(listOf("/api/services/cover/toggle"), actions)
-    }
-
-    @Test fun unprotectedButtonIsSentAtOnce() {
-        click(grid()[1].onClickDelegate)
-        waitFor { actions.isNotEmpty() }
-        settle()
-        assertEquals(listOf("/api/services/light/toggle"), actions)
     }
 
     @Test fun buttonsThatDoNotFitGoBehindMore() {

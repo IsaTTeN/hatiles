@@ -1,0 +1,94 @@
+package io.github.isatten.hatiles
+
+import android.content.Context
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
+import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
+import androidx.work.Configuration
+import androidx.work.WorkManager
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], qualifiers = "w400dp-h900dp")
+class WidgetEditorTest {
+    @get:Rule val compose = createEmptyComposeRule()
+    private val context: Context = ApplicationProvider.getApplicationContext()
+
+    @Before fun setUp() {
+        if (!WorkManager.isInitialized()) WorkManager.initialize(context, Configuration.Builder().build())
+        val buttons = listOf("A", "B", "C", "D", "E").map { ButtonConfig(it, "Door $it", IconKind.DOOR, "cover.$it") }
+        Store.update { AppData(widgets = mapOf(7 to WidgetConfig(buttons))) }
+        ActivityScenario.launch<WidgetConfigActivity>(WidgetConfigActivity.intent(context, 7))
+    }
+
+    private fun saved(): WidgetConfig {
+        compose.waitForIdle()
+        return Store.data.value.widgets.getValue(7)
+    }
+
+    private fun drag(name: String, columns: Int, rows: Int) {
+        val card = compose.onNodeWithText(name).performScrollTo()
+        // A cell is about 125 x 132 dp here; the test display has a density of 1.
+        card.performTouchInput {
+            down(center)
+            advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100)
+            repeat(10) { moveBy(Offset(columns * 12.5f, rows * 13.2f)) }
+            up()
+        }
+        compose.waitForIdle()
+    }
+
+    private fun order() = saved().buttons.joinToString("") { it.id }
+
+    @Test fun dragToTheRight() { drag("Door A", 2, 0); assertEquals("BCADE", order()) }
+
+    @Test fun dragToTheRowBelow() { drag("Door A", 1, 1); assertEquals("BCDEA", order()) }
+
+    @Test fun dragBackwards() { drag("Door E", -1, -1); assertEquals("EABCD", order()) }
+
+    @Test fun droppingOnTheEmptySlotGoesLast() { drag("Door C", 0, 1); assertEquals("ABDEC", order()) }
+
+    @Test fun tapStillOpensTheButton() {
+        compose.onNodeWithText("Door B").performScrollTo().performClick()
+        compose.onNodeWithText("Entity to control").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test fun nameIsSavedApartFromTheButtons() {
+        compose.onNodeWithText("Widget name").performTextInput("Main screen widget")
+        val config = saved()
+        assertEquals("Main screen widget", config.name)
+        assertEquals("Door A", config.buttons.first().name)
+    }
+
+    @Test fun buttonChangesAreStoredWithoutSaving() {
+        compose.onNodeWithText("Door B").performScrollTo().performClick()
+        compose.onNodeWithText("Name").performScrollTo().performTextReplacement("Cellar")
+        assertEquals("Cellar", saved().buttons[1].name)
+        compose.onNodeWithText("Name").performTextReplacement("")
+        assertEquals("Cellar", saved().buttons[1].name)
+    }
+
+    @Test fun deletingAsksFirst() {
+        compose.onNodeWithText("Door B").performScrollTo().performClick()
+        compose.onNodeWithText("Delete").performScrollTo().performClick()
+        assertEquals("ABCDE", order())
+        compose.onAllNodesWithText("Delete").onLast().performClick()
+        assertEquals("ACDE", order())
+    }
+}

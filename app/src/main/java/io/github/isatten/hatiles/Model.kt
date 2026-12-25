@@ -1,33 +1,13 @@
 package io.github.isatten.hatiles
 
-import androidx.annotation.DrawableRes
-import androidx.annotation.StringRes
 import kotlinx.serialization.Serializable
 
 const val MAX_BUTTONS = 9
 
-/** What the thing behind an icon is; decides wording, colours and the default action. */
-enum class Family { BARRIER, LOCK, POWER }
-
-enum class IconKind(
-    val family: Family,
-    @param:StringRes val label: Int,
-    @param:DrawableRes val closed: Int,
-    @param:DrawableRes val open: Int,
-    @param:DrawableRes val moving: Int = closed,
-) {
-    GARAGE(Family.BARRIER, R.string.icon_garage, R.drawable.ic_garage_closed, R.drawable.ic_garage_open, R.drawable.ic_garage_moving),
-    GATE(Family.BARRIER, R.string.icon_gate, R.drawable.ic_gate_closed, R.drawable.ic_gate_open, R.drawable.ic_gate_moving),
-    DOOR(Family.BARRIER, R.string.icon_door, R.drawable.ic_door_closed, R.drawable.ic_door_open, R.drawable.ic_door_moving),
-    SMART_LOCK(Family.LOCK, R.string.icon_smart_lock, R.drawable.ic_smartlock_closed, R.drawable.ic_smartlock_open),
-    PADLOCK(Family.LOCK, R.string.icon_padlock, R.drawable.ic_padlock_closed, R.drawable.ic_padlock_open),
-    LIGHT(Family.POWER, R.string.icon_light, R.drawable.ic_light_closed, R.drawable.ic_light_open),
-    SWITCH(Family.POWER, R.string.icon_switch, R.drawable.ic_switch_closed, R.drawable.ic_switch_open),
-}
-
 /** NONE: the button has no state to show. UNKNOWN: it should have one, but we don't know it. */
 enum class Phase { OPEN, CLOSED, OPENING, CLOSING, UNKNOWN, NONE }
 
+/** One button, as configured by the user. */
 @Serializable
 data class ButtonConfig(
     val id: String,
@@ -44,70 +24,40 @@ data class ButtonConfig(
     val inverted: Boolean = false,
     /** Also offered in Android Auto. */
     val car: Boolean = true,
+    /** Pictures uploaded by the user, kept by [Images]; they replace those of [icon]. */
+    val closedImage: String? = null,
+    val openImage: String? = null,
+    /** For lock icons: entity and service that close, when they are not those of [entity]. */
+    val closeEntity: String? = null,
+    val closeService: String? = null,
 ) {
-    val watched: String? get() = stateEntity ?: entity.takeIf { hasOwnState(icon, it) }
+    /** Whether it has all it needs to be stored and used. */
+    val isComplete: Boolean get() = entity.isNotEmpty() && name.isNotBlank()
+
+    /** Opening and closing are different actions, each with its own picture in the overlay. */
+    val twoWay: Boolean get() = isLock(entity) || (icon.family == Family.LOCK && closeEntity != null)
+    /** Entity whose state the icon shows; null if none can tell it. */
+    val watched: String? get() = stateEntity ?: listOfNotNull(entity, closeEntity.takeIf { twoWay }).firstOrNull { hasOwnState(icon, it) }
 }
 
+/** One widget on the home screen: its buttons, in order. */
 @Serializable
-data class WidgetConfig(val buttons: List<ButtonConfig> = emptyList())
-
-fun domainOf(entity: String) = entity.substringBefore('.')
-
-/** Virtual service: lock or unlock depending on the current state. */
-const val LOCK_TOGGLE = "toggle"
-
-private val ON_OFF = listOf("toggle", "turn_on", "turn_off")
-private val SERVICES = mapOf(
-    "cover" to listOf("toggle", "open_cover", "close_cover", "stop_cover"),
-    "valve" to listOf("toggle", "open_valve", "close_valve"),
-    "lock" to listOf(LOCK_TOGGLE, "unlock", "lock", "open"),
-    "switch" to ON_OFF,
-    "light" to ON_OFF,
-    "input_boolean" to ON_OFF,
-    "fan" to ON_OFF,
-    "siren" to ON_OFF,
-    "script" to listOf("turn_on"),
-    "scene" to listOf("turn_on"),
-    "button" to listOf("press"),
-    "input_button" to listOf("press"),
+data class WidgetConfig(
+    val buttons: List<ButtonConfig> = emptyList(),
+    /** Only to tell the widgets apart in the app. */
+    val name: String = "",
 )
-private val STATELESS = setOf("script", "scene", "button", "input_button")
 
-fun servicesOf(entity: String): List<String> = SERVICES[domainOf(entity)].orEmpty()
-
-/**
- * A relay that is off says nothing about whether the door it drives is closed, so a door or
- * lock icon only trusts a relay's state if the user picks it explicitly as the state entity.
- */
-fun hasOwnState(icon: IconKind, entity: String): Boolean = when (domainOf(entity)) {
-    in STATELESS -> false
-    "cover", "valve", "lock" -> true
-    else -> icon.family == Family.POWER
-}
-
-fun defaultService(icon: IconKind, entity: String): String? {
-    val services = servicesOf(entity)
-    return if (services === ON_OFF && icon.family != Family.POWER) "turn_on" else services.firstOrNull()
-}
-
-/** The service to call now, or null when it depends on a state that is not known. */
-fun resolveService(button: ButtonConfig, entityState: String?): String? {
-    val service = button.service?.takeIf { it in servicesOf(button.entity) }
-        ?: defaultService(button.icon, button.entity)
-    if (domainOf(button.entity) != "lock" || service != LOCK_TOGGLE) return service
-    return when (entityState) {
-        "locked" -> "unlock"
-        "unlocked", "open" -> "lock"
-        else -> null
-    }
-}
-
+/** What the button shows, given the last states read. */
 fun phaseOf(button: ButtonConfig, states: Map<String, String>, offline: Boolean): Phase {
     val watched = button.watched ?: return Phase.NONE
     if (offline) return Phase.UNKNOWN
     val phase = when (states[watched]) {
         "on", "open", "unlocked" -> Phase.OPEN
         "off", "closed", "locked" -> Phase.CLOSED
+        // Media players tell what they are doing instead of being just on or off.
+        "playing", "paused", "idle", "buffering" -> Phase.OPEN
+        "standby" -> Phase.CLOSED
         "opening", "unlocking" -> Phase.OPENING
         "closing", "locking" -> Phase.CLOSING
         else -> Phase.UNKNOWN
@@ -122,34 +72,16 @@ fun phaseOf(button: ButtonConfig, states: Map<String, String>, offline: Boolean)
     }
 }
 
-@DrawableRes
-fun drawableOf(icon: IconKind, phase: Phase): Int = when (phase) {
-    Phase.OPEN -> icon.open
-    Phase.CLOSED -> icon.closed
-    else -> icon.moving
-}
-
-@StringRes
-fun labelOf(icon: IconKind, phase: Phase): Int? = when (phase) {
-    Phase.NONE -> null
-    Phase.UNKNOWN -> R.string.state_unknown
-    Phase.OPEN -> when (icon.family) {
-        Family.BARRIER -> R.string.state_open
-        Family.LOCK -> R.string.state_unlocked
-        Family.POWER -> R.string.power_on
-    }
-    Phase.CLOSED -> when (icon.family) {
-        Family.BARRIER -> R.string.state_closed
-        Family.LOCK -> R.string.state_locked
-        Family.POWER -> R.string.power_off
-    }
-    Phase.OPENING -> if (icon.family == Family.LOCK) R.string.state_unlocking else R.string.state_opening
-    Phase.CLOSING -> if (icon.family == Family.LOCK) R.string.state_locking else R.string.state_closing
-}
-
 /** Never more than three per row; four look better as a square. */
 fun columnsFor(count: Int) = when {
     count <= 1 -> 1
     count == 2 || count == 4 -> 2
     else -> 3
 }
+
+/** The list with the item at [from] taken to [to], shifting those in between. */
+fun <T> List<T>.moved(from: Int, to: Int): List<T> = toMutableList().apply { add(to, removeAt(from)) }
+
+/** The buttons with this one replaced, or added at the end if it is new. */
+fun List<ButtonConfig>.with(button: ButtonConfig): List<ButtonConfig> =
+    if (any { it.id == button.id }) map { if (it.id == button.id) button else it } else this + button

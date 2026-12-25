@@ -10,7 +10,7 @@ class ModelTest {
 
     @Test fun relayDrivingAGarageIsTurnedOnAndShowsNoStateOfItsOwn() {
         val b = button(IconKind.GARAGE, "switch.relay")
-        assertEquals("turn_on", resolveService(b, "off"))
+        assertEquals("turn_on", openCommand(b)?.service)
         assertEquals(Phase.NONE, phaseOf(b, mapOf("switch.relay" to "off"), offline = false))
     }
 
@@ -26,20 +26,40 @@ class ModelTest {
         assertEquals(Phase.UNKNOWN, phaseOf(b, mapOf("cover.garage" to "unavailable"), offline = false))
     }
 
-    @Test fun lockTogglesOnlyFromAKnownState() {
+    @Test fun lockOpensOrClosesOnlyFromAKnownState() {
         val b = button(IconKind.SMART_LOCK, "lock.front")
-        assertEquals("unlock", resolveService(b, "locked"))
-        assertEquals("lock", resolveService(b, "unlocked"))
-        assertNull(resolveService(b, "jammed"))
-        assertNull(resolveService(b, null))
-        assertEquals("open", resolveService(b.copy(service = "open"), null))
+        val unlatch = b.copy(service = "open")
+        assertEquals(Command("lock.front", "unlock"), resolveCommand(b, Phase.CLOSED))
+        assertEquals(Command("lock.front", "open"), resolveCommand(unlatch, Phase.CLOSED))
+        assertEquals(Command("lock.front", "lock"), resolveCommand(unlatch, Phase.OPEN))
+        for (phase in listOf(Phase.UNKNOWN, Phase.OPENING, Phase.CLOSING, Phase.NONE)) assertNull(resolveCommand(unlatch, phase))
+    }
+
+    @Test fun lockCanOpenAndCloseWithDifferentEntities() {
+        val b = button(IconKind.SMART_LOCK, "button.unlatch").copy(closeEntity = "lock.front")
+        assertEquals("lock.front", b.watched)
+        assertEquals(Command("button.unlatch", "press"), resolveCommand(b, Phase.CLOSED))
+        assertEquals(Command("lock.front", "lock"), resolveCommand(b, Phase.OPEN))
+        val relays = button(IconKind.PADLOCK, "switch.open", "binary_sensor.door").copy(closeEntity = "switch.close")
+        assertEquals(Command("switch.open", "turn_on"), resolveCommand(relays, Phase.CLOSED))
+        assertEquals(Command("switch.close", "turn_on"), resolveCommand(relays, Phase.OPEN))
+        assertEquals(Command("switch.close", "toggle"), closeCommand(relays.copy(closeService = "toggle")))
+        // Another kind of icon has a single action.
+        assertNull(closeCommand(relays.copy(icon = IconKind.DOOR)))
     }
 
     @Test fun defaultsPerDomain() {
-        assertEquals("toggle", resolveService(button(IconKind.LIGHT, "light.a"), "on"))
-        assertEquals("toggle", resolveService(button(IconKind.GARAGE, "cover.a"), "open"))
-        assertEquals("press", resolveService(button(IconKind.DOOR, "button.a"), null))
-        assertEquals("toggle", resolveService(button(IconKind.LIGHT, "light.a", service = "press"), "on"))
+        assertEquals("toggle", openCommand(button(IconKind.LIGHT, "light.a"))?.service)
+        assertEquals("toggle", openCommand(button(IconKind.GARAGE, "cover.a"))?.service)
+        assertEquals("press", openCommand(button(IconKind.DOOR, "button.a"))?.service)
+        assertEquals("toggle", openCommand(button(IconKind.LIGHT, "light.a", service = "press"))?.service)
+    }
+
+    @Test fun televisionIsOnWhileItPlaysOrWaits() {
+        val tv = button(IconKind.TV, "media_player.tv")
+        for (state in listOf("on", "playing", "paused", "idle")) assertEquals(Phase.OPEN, phaseOf(tv, mapOf("media_player.tv" to state), false))
+        for (state in listOf("off", "standby")) assertEquals(Phase.CLOSED, phaseOf(tv, mapOf("media_player.tv" to state), false))
+        assertEquals("toggle", openCommand(tv)?.service)
     }
 
     @Test fun gridNeverExceedsThreeByThree() {

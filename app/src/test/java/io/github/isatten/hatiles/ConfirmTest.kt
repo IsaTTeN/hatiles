@@ -2,6 +2,12 @@ package io.github.isatten.hatiles
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.onRoot
+import java.io.File
 import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -25,6 +31,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -37,7 +44,7 @@ class ConfirmTest {
         server.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse {
                 if (request.method == "POST") actions += request.url.encodedPath
-                return MockResponse(body = """{"state":"closed"}""")
+                return MockResponse(body = if ("lock." in request.url.encodedPath) """{"state":"locked"}""" else """{"state":"closed"}""")
             }
         }
         server.start()
@@ -46,23 +53,25 @@ class ConfirmTest {
         Store.encrypt = { it }
         Home.notes.value = emptyMap()
         val button = ButtonConfig("b", "Garage", IconKind.GARAGE, "cover.garage")
+        val lock = ButtonConfig("k", "Front", IconKind.SMART_LOCK, "lock.front", service = "open")
+        val pair = ButtonConfig("p", "Back", IconKind.SMART_LOCK, "button.unlatch", closeEntity = "lock.back")
         Store.update {
-            AppData(server.url("/").toString().trimEnd('/'), token = "t", widgets = mapOf(7 to WidgetConfig(listOf(button))))
+            AppData(server.url("/").toString().trimEnd('/'), token = "t", widgets = mapOf(7 to WidgetConfig(listOf(button, lock, pair))))
         }
     }
 
     @After fun tearDown() = server.close()
 
-    private fun open() {
+    private fun open(id: String = "b", state: String = "Closed") {
         ActivityScenario.launch<ConfirmActivity>(
-            Intent(ApplicationProvider.getApplicationContext(), ConfirmActivity::class.java).setData("hatiles://button/7/b".toUri()),
+            Intent(ApplicationProvider.getApplicationContext(), ConfirmActivity::class.java).setData("hatiles://button/7/$id".toUri()),
         )
-        compose.waitUntil(10_000) { compose.onNodeWithText("Closed").isDisplayed() }
+        compose.waitUntil(10_000) { compose.onNodeWithText(state).isDisplayed() }
         compose.mainClock.autoAdvance = false
     }
 
-    private fun holdFor(ms: Long) {
-        val ring = compose.onNodeWithContentDescription("Garage door")
+    private fun holdFor(ms: Long, description: String = "Garage door") {
+        val ring = compose.onNodeWithContentDescription(description)
         ring.performTouchInput { down(center) }
         compose.mainClock.advanceTimeBy(ms)
         ring.performTouchInput { up() }
@@ -94,5 +103,53 @@ class ConfirmTest {
         compose.waitUntil(10_000) { actions.isNotEmpty() }
         Thread.sleep(500)
         assertEquals(listOf("/api/services/cover/toggle"), actions)
+    }
+
+    private fun sent(): List<String> {
+        compose.waitUntil(10_000) { actions.isNotEmpty() }
+        Thread.sleep(500)
+        return actions
+    }
+
+    @Test fun lockIsClosedWithOneTap() {
+        open("k", "Locked")
+        holdFor(80, "Close")
+        assertEquals(listOf("/api/services/lock/lock"), sent())
+    }
+
+    @Test fun lockIsNotOpenedWithATap() {
+        open("k", "Locked")
+        holdFor(80, "Unlatch")
+        compose.mainClock.advanceTimeBy(3_000)
+        Thread.sleep(500)
+        assertEquals(emptyList<String>(), actions)
+    }
+
+    @Test fun lockIsUnlatchedByHolding() {
+        open("k", "Locked")
+        holdFor(2_300, "Unlatch")
+        assertEquals(listOf("/api/services/lock/open"), sent())
+    }
+
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(qualifiers = "es-w320dp-h640dp-xhdpi")
+    fun lockWindowOffersBothOptions() {
+        open("k", "Cerrado")
+        compose.onNodeWithText("Abrir pestillo").assertIsDisplayed()
+        compose.onNodeWithText("Cerrar").assertIsDisplayed()
+        File("build/window-lock.png").outputStream().use {
+            compose.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+    }
+
+    @Test fun eachSideOfALockUsesItsOwnEntity() {
+        open("p", "Locked")
+        holdFor(2_300, "Open")
+        assertEquals(listOf("/api/services/button/press"), sent())
+    }
+
+    @Test fun theOtherSideToo() {
+        open("p", "Locked")
+        holdFor(80, "Close")
+        assertEquals(listOf("/api/services/lock/lock"), sent())
     }
 }

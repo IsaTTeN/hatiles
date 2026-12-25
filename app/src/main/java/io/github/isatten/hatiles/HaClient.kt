@@ -10,6 +10,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -26,7 +27,10 @@ class AuthException : IOException("Home Assistant rejected the token")
 /** The request may have reached Home Assistant, but no answer came back. */
 class UnconfirmedException(cause: IOException) : IOException(cause)
 
-data class Entity(val id: String, val name: String, val state: String)
+data class Entity(val id: String, val name: String, val state: String, val features: Int = 0) {
+    /** Only meaningful for locks: whether it can also pull the latch. */
+    val unlatches: Boolean get() = features and 1 != 0
+}
 
 /** REST access to Home Assistant through the first of [bases] that answers. */
 class HaClient(private val bases: List<String>, private val token: String) {
@@ -41,8 +45,10 @@ class HaClient(private val bases: List<String>, private val token: String) {
         Json.parseToJsonElement(get(base, "/api/states").second).jsonArray.map { item ->
             val o = item.jsonObject
             val id = o.getValue("entity_id").jsonPrimitive.content
-            val name = ((o["attributes"] as? JsonObject)?.get("friendly_name") as? JsonPrimitive)?.contentOrNull
-            Entity(id, name ?: id, o.getValue("state").jsonPrimitive.content)
+            val attributes = o["attributes"] as? JsonObject
+            val name = (attributes?.get("friendly_name") as? JsonPrimitive)?.contentOrNull
+            val features = (attributes?.get("supported_features") as? JsonPrimitive)?.intOrNull ?: 0
+            Entity(id, name ?: id, o.getValue("state").jsonPrimitive.content, features)
         }
     }.second
 

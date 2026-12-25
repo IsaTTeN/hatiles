@@ -3,20 +3,22 @@ import java.util.*;
 
 /**
  * Source of the logo and the widget icons. Writes them as Android vector drawables and,
- * optionally, HTML pages with a contact sheet, the 512x512 app icon and the 1280x640 banner.
+ * optionally, HTML pages: a contact sheet and the pictures in docs/ (see the README).
  *
  *   java tools/Icons.java app/src/main/res/drawable [pages-dir]
  */
 public class Icons {
     /** One path. The fill is "#RRGGBB" or "x1,y1,x2,y2,#from,#to" for a linear gradient. */
-    record Shape(String path, String fill, String stroke, double width) {}
+    record Shape(String path, String fill, String stroke, double width, double zoom) {}
 
     static final Map<String, List<Shape>> ICONS = new LinkedHashMap<>();
     static List<Shape> current;
+    /** Enlargement applied to what is drawn next, around the middle of the ground line. */
+    static double zoom = 1;
 
     static void icon(String name) { ICONS.put(name, current = new ArrayList<>()); }
-    static void fill(String path, String fill) { current.add(new Shape(path, fill, null, 0)); }
-    static void line(String path, String color, double width) { current.add(new Shape(path, null, color, width)); }
+    static void fill(String path, String fill) { current.add(new Shape(path, fill, null, 0, zoom)); }
+    static void line(String path, String color, double width) { current.add(new Shape(path, null, color, width, zoom)); }
 
     static String n(double v) {
         String s = String.format(Locale.ROOT, "%.2f", v);
@@ -100,6 +102,34 @@ public class Icons {
         }
     }
 
+    // --- Garages without a roof ------------------------------------------
+
+    static void facade() {
+        fill(rect(8, 20, 80, 68, 2), down(20, 88, "#FFFFFF", "#CBD5DC"));
+        fill(rect(3, 14, 90, 9, 3), down(14, 23, "#546E7A", "#2B3A42"));
+        fill(rect(36, 27, 24, 3, 1.5), "#FFD54F");
+        fill("M36,30h24l5,6H31z", "#40FFD54F");
+        zoom = 1.18;
+        fill(rect(18.5, 42.5, 59, 45.5, 1.5), "#37474F");
+    }
+    /** Smooth grey sectional door whose visible part ends at the given height. */
+    static void slats(double bottom) {
+        fill(rect(21, 45, 54, bottom - 45, 0), down(45, bottom, "#90A4AE", "#5B717D"));
+        for (double y = bottom - 7.2; y > 46; y -= 7.2) fill(rect(21, y, 54, 1, 0), "#455A64");
+        if (bottom > 60) for (int k = 0; k < 4; k++) fill(rect(25 + k * 12, bottom > 80 ? 53.6 : bottom - 13, 10, 4, 0.8), down(45, 66, "#B3E5FC", "#4FC3F7"));
+        fill(rect(21, bottom - 1.6, 54, 1.6, 0), "#263238");
+    }
+    /** One leaf hinged on the left, `w` wide on screen and swung `drop` towards the viewer. */
+    static void singleLeaf(double w, double drop) {
+        double e = 21 + w, dir = Math.signum(w);
+        fill("M21,45L" + n(e) + "," + n(45 - drop) + "V" + n(88 + drop) + "L21,88z", across(21, e, "#37596B", "#6F98AC"));
+        for (int k = 1; k < 5; k++) {
+            double f = k / 5.0, x = 21 + w * f;
+            line("M" + n(x) + "," + n(45 - drop * f) + "V" + n(88 + drop * f), "#2C4756", 0.9);
+        }
+        line("M" + n(e - dir * Math.max(2.6, Math.abs(w) * 0.09)) + ",57v19", "#ECEFF1", 2.2);
+    }
+
     // --- Door ------------------------------------------------------------
 
     static void doorFrame() {
@@ -176,6 +206,54 @@ public class Icons {
         line("M" + n(x - 5.6) + ",41.5a8,8 0 1 0 11.2,0", on ? "#00A65A" : "#78909C", 3.6);
     }
 
+    // --- Screens ---------------------------------------------------------
+
+    /** Glass of a screen: a dawn landscape when on, dark with a reflection when off. */
+    static void glass(double x, double y, double w, double h, boolean on) {
+        fill(rect(x, y, w, h, 2.5), on ? down(y, y + h, "#4527A0", "#FF8A65") : down(y, y + h, "#37474F", "#151C21"));
+        if (!on) {
+            fill("M" + n(x + w * .12) + "," + n(y) + "h" + n(w * .22) + "L" + n(x + w * .16) + "," + n(y + h) + "h" + n(-w * .16) + "V" + n(y + h * .6) + "z", "#1FFFFFFF");
+            return;
+        }
+        fill(circle(x + w * .68, y + h * .42, h * .17), "#FFE082");
+        double base = y + h;
+        fill("M" + n(x) + "," + n(base - h * .22) + "L" + n(x + w * .3) + "," + n(y + h * .42) + "L" + n(x + w * .62) + "," + n(base) + "H" + n(x + 2.5)
+            + "a2.5,2.5 0 0 1 -2.5,-2.5z", "#5E35B1");
+        fill("M" + n(x + w * .34) + "," + n(base) + "L" + n(x + w * .7) + "," + n(y + h * .6) + "L" + n(x + w) + "," + n(base - h * .16) + "V" + n(base - 2.5)
+            + "a2.5,2.5 0 0 1 -2.5,2.5z", "#311B92");
+    }
+    static void computer(boolean on) {
+        // Monitor
+        fill("M27,64h14l2,12H25z", down(64, 76, "#90A4AE", "#607D8B"));
+        fill(rect(19, 75, 30, 4.5, 2.2), "#78909C");
+        fill(rect(3, 16, 62, 50, 5), down(16, 66, "#546E7A", "#263238"));
+        glass(7, 20, 54, 39, on);
+        fill(circle(34, 62.5, 1.5), on ? "#69F0AE" : "#78909C");
+        // Tower
+        fill(rect(69, 16, 24, 64, 4), down(16, 80, "#ECEFF1", "#9FB0BA"));
+        fill(rect(73, 22, 16, 3.4, 1.7), "#78909C");
+        fill(rect(73, 28.5, 16, 3.4, 1.7), "#78909C");
+        if (on) fill(circle(81, 45, 8.5), "#5500E676");
+        fill(circle(81, 45, 5.6), "#37474F");
+        line("M81,42v2.6", on ? "#69F0AE" : "#90A4AE", 1.5);
+        line("M78.9,43.4a3,3 0 1 0 4.2,0", on ? "#69F0AE" : "#90A4AE", 1.5);
+        for (int k = 0; k < 4; k++) fill(rect(74, 60 + k * 4, 14, 1.8, 0.9), "#90A4AE");
+        // Keyboard
+        fill(rect(8, 83, 52, 6, 2.5), down(83, 89, "#CFD8DC", "#90A4AE"));
+        fill(rect(72, 83, 10, 6, 3), down(83, 89, "#CFD8DC", "#90A4AE"));
+    }
+    static void television(boolean on) {
+        if (on) fill(rect(0, 12, 96, 66, 12), "#337E57C2");
+        line("M28,76l-6,9M68,76l6,9", "#607D8B", 4.5);
+        fill(rect(4, 16, 88, 60, 5), down(16, 76, "#455A64", "#1B2429"));
+        glass(8, 20, 80, 48, on);
+        fill(circle(48, 72, 1.6), on ? "#69F0AE" : "#FF5252");
+        if (on) {
+            fill(circle(48, 44, 11), "#CCFFFFFF");
+            fill("M44.5,38.2v11.6a1,1 0 0 0 1.5,.9l9.4,-5.8a1,1 0 0 0 0,-1.8l-9.4,-5.8a1,1 0 0 0 -1.5,.9z", "#4527A0");
+        }
+    }
+
     static void draw() {
         icon("ic_logo"); logo();
         icon("ic_logo_mono"); silhouette();
@@ -185,6 +263,15 @@ public class Icons {
         icon("ic_gate_closed"); house(); leaf(21, true); leaf(48.5, false); fill(rect(47.5, 45, 1, 43, 0), "#3E2110");
         icon("ic_gate_moving"); house(); interior(); car(); swungLeaves(-14, 3);
         icon("ic_gate_open"); house(); interior(); car(); swungLeaves(16, 5);
+        icon("ic_garage_modern_closed"); facade(); slats(88); zoom = 1;
+        icon("ic_garage_modern_moving"); facade(); interior(); car(); slats(66); zoom = 1;
+        icon("ic_garage_modern_open"); facade(); interior(); car(); slats(49); zoom = 1;
+        icon("ic_gate_modern_closed"); facade(); leaf(21, true); leaf(48.5, false); fill(rect(47.5, 45, 1, 43, 0), "#3E2110"); zoom = 1;
+        icon("ic_gate_modern_moving"); facade(); interior(); car(); swungLeaves(-14, 3); zoom = 1;
+        icon("ic_gate_modern_open"); facade(); interior(); car(); swungLeaves(12, 4); zoom = 1;
+        icon("ic_gate_single_closed"); facade(); singleLeaf(54, 0); zoom = 1;
+        icon("ic_gate_single_moving"); facade(); interior(); car(); singleLeaf(28, 3.5); zoom = 1;
+        icon("ic_gate_single_open"); facade(); interior(); car(); singleLeaf(-13, 4); zoom = 1;
         icon("ic_door_closed"); doorFrame(); doorLeaf(44, 0);
         icon("ic_door_moving"); doorFrame(); doorway(); doorLeaf(32, 3);
         icon("ic_door_open"); doorFrame(); doorway(); doorLeaf(17, 6);
@@ -196,6 +283,10 @@ public class Icons {
         icon("ic_light_open"); bulb(true);
         icon("ic_switch_closed"); toggle(false);
         icon("ic_switch_open"); toggle(true);
+        icon("ic_computer_closed"); computer(false);
+        icon("ic_computer_open"); computer(true);
+        icon("ic_tv_closed"); television(false);
+        icon("ic_tv_open"); television(true);
     }
 
     // --- Logo --------------------------------------------------------------
@@ -223,6 +314,7 @@ public class Icons {
             + "<vector xmlns:android=\"http://schemas.android.com/apk/res/android\"\n    xmlns:aapt=\"http://schemas.android.com/aapt\"\n"
             + "    android:width=\"96dp\" android:height=\"96dp\" android:viewportWidth=\"96\" android:viewportHeight=\"96\">\n");
         for (Shape s : shapes) {
+            if (s.zoom != 1) b.append("    <group android:pivotX=\"48\" android:pivotY=\"88\" android:scaleX=\"" + n(s.zoom) + "\" android:scaleY=\"" + n(s.zoom) + "\">\n");
             b.append("    <path android:pathData=\"").append(s.path).append('"');
             if (s.stroke != null) {
                 b.append(" android:strokeColor=\"").append(s.stroke).append("\" android:strokeWidth=\"").append(n(s.width))
@@ -236,6 +328,7 @@ public class Icons {
                     .append("\" android:endY=\"").append(g[3]).append("\" android:startColor=\"").append(g[4])
                     .append("\" android:endColor=\"").append(g[5]).append("\"/>\n        </aapt:attr>\n    </path>\n");
             }
+            if (s.zoom != 1) b.append("    </group>\n");
         }
         return b.append("</vector>\n").toString();
     }
@@ -247,6 +340,7 @@ public class Icons {
     static String svg(List<Shape> shapes) {
         StringBuilder b = new StringBuilder("<svg width=\"150\" height=\"150\" viewBox=\"0 0 96 96\">");
         for (Shape s : shapes) {
+            b.append("<g transform=\"translate(48 88) scale(" + s.zoom + ") translate(-48 -88)\">");
             if (s.stroke != null) {
                 b.append("<path d=\"" + s.path + "\" fill=\"none\" stroke=\"" + css(s.stroke) + "\" stroke-width=\"" + s.width
                     + "\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>");
@@ -259,6 +353,7 @@ public class Icons {
                     + "\" x2=\"" + g[2] + "\" y2=\"" + g[3] + "\"><stop stop-color=\"" + g[4] + "\"/><stop offset=\"1\" stop-color=\""
                     + g[5] + "\"/></linearGradient><path d=\"" + s.path + "\" fill=\"url(#" + id + ")\"/>");
             }
+            b.append("</g>");
         }
         return b.append("</svg>").toString();
     }
@@ -306,6 +401,23 @@ public class Icons {
         return page(1280, 640, b.toString());
     }
 
+    /** Every icon in its off and on states, for the README. */
+    static String gallery() {
+        String[][] names = {
+            {"garage", "Garage door"}, {"garage_modern", "Modern garage"}, {"gate", "Swing garage"}, {"gate_modern", "Modern swing garage"},
+            {"gate_single", "Single-leaf garage"}, {"door", "Door"}, {"smartlock", "Smart lock"}, {"padlock", "Padlock"},
+            {"light", "Light"}, {"switch", "Switch"}, {"computer", "Computer"}, {"tv", "Television"}};
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < names.length; i++) {
+            double x = 10 + (i % 4) * 316, y = 10 + (i / 4) * 196;
+            b.append("<rect x=\"" + n(x) + "\" y=\"" + n(y) + "\" width=\"304\" height=\"184\" rx=\"26\" fill=\"#E9F2F8\"/>");
+            b.append(placed("ic_" + names[i][0] + "_closed", x + 24, y + 16, 118)).append(placed("ic_" + names[i][0] + "_open", x + 162, y + 16, 118));
+            b.append("<text text-anchor=\"middle\" x=\"" + n(x + 152) + "\" y=\"" + n(y + 166) + "\" fill=\"#1B2530\" font-size=\"20\" font-weight=\"600\""
+                + " font-family=\"Segoe UI, Roboto, sans-serif\">" + names[i][1] + "</text>");
+        }
+        return page(1272, 600, b.toString());
+    }
+
     public static void main(String[] args) throws Exception {
         draw();
         Path out = Path.of(args[0]);
@@ -320,6 +432,7 @@ public class Icons {
             Files.writeString(dir.resolve("preview.html"), b);
             Files.writeString(dir.resolve("icon.html"), appIcon());
             Files.writeString(dir.resolve("banner.html"), banner());
+            Files.writeString(dir.resolve("icons.html"), gallery());
         }
     }
 }

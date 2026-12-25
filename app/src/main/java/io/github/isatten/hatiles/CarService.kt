@@ -88,58 +88,25 @@ class CarGridScreen(carContext: CarContext, private val offset: Int) : Screen(ca
             .setHeaderAction(header).setSingleList(list.build()).build()
     }
 
+    private fun image(button: ButtonConfig, phase: Phase): CarIcon {
+        val own = imageOf(button, phase)?.let { Images.load(carContext, it, Images.SMALL) }
+        return if (own != null) CarIcon.Builder(IconCompat.createWithBitmap(own)).build()
+        else carContext.icon(drawableOf(button.icon, phase))
+    }
+
     private fun item(button: ButtonConfig, data: AppData): GridItem {
         val phase = phaseOf(button, data.states, data.offline)
         val text = Home.notes.value[button.id]?.label ?: labelOf(button.icon, phase)
         return GridItem.Builder()
             .setTitle(button.name)
             .apply { if (text != null) setText(carContext.getString(text)) }
-            .setImage(carContext.icon(drawableOf(button.icon, phase)), GridItem.IMAGE_TYPE_LARGE)
+            .setImage(image(button, phase), GridItem.IMAGE_TYPE_LARGE)
             .setOnClickListener {
-                if (button.hold) screenManager.push(CarConfirmScreen(carContext, button))
-                else Home.press(carContext.applicationContext, button)
+                // One tap, even for buttons that are protected on the phone. A bounce on the car
+                // screen must not undo it, so taps are ignored until the last one is over.
+                val note = Home.notes.value[button.id]
+                if (note != Note.SENDING && note != Note.SENT) Home.press(carContext.applicationContext, button)
             }
             .build()
-    }
-}
-
-/** Cars have no press-and-hold: protected buttons ask on a second screen instead. */
-class CarConfirmScreen(carContext: CarContext, private val button: ButtonConfig) : Screen(carContext) {
-    private var ready = false
-
-    init {
-        lifecycleScope.launch {
-            // Always decide on the current state, not on what the grid last drew.
-            Home.refresh()
-            ready = true
-            invalidate()
-        }
-        follow { data, _ -> phaseOf(button, data.states, data.offline) }
-    }
-
-    @Suppress("DEPRECATION")
-    override fun onGetTemplate(): Template {
-        val data = Store.data.value
-        val phase = phaseOf(button, data.states, data.offline)
-        val blocked = button.watched != null && data.offline
-        val message = when {
-            !ready -> R.string.confirm_checking
-            blocked -> if (data.authFailed) R.string.note_auth else R.string.note_offline
-            else -> labelOf(button.icon, phase)
-        }?.let(carContext::getString) ?: button.name
-        val template = MessageTemplate.Builder(message).setTitle(button.name).setHeaderAction(Action.BACK)
-        if (!ready) return template.setLoading(true).build()
-        template.setIcon(carContext.icon(drawableOf(button.icon, phase)))
-        if (!blocked) {
-            template.addAction(
-                Action.Builder().setTitle(carContext.getString(R.string.car_confirm)).setOnClickListener {
-                    Home.press(carContext.applicationContext, button)
-                    screenManager.pop()
-                }.build(),
-            )
-        }
-        return template.addAction(
-            Action.Builder().setTitle(carContext.getString(R.string.cancel)).setOnClickListener { screenManager.pop() }.build(),
-        ).build()
     }
 }

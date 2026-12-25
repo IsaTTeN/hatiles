@@ -1,17 +1,20 @@
 package io.github.isatten.hatiles
 
 import android.Manifest
+import android.app.LocaleManager
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.os.Build
 import android.os.Bundle
+import android.os.LocaleList
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.annotation.RequiresApi
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,14 +26,14 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -41,15 +44,21 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import java.io.IOException
+import java.text.DateFormat
+import java.util.Date
+import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
+/** Main screen: connection, widgets, settings and version. */
 class MainActivity : ComponentActivity() {
     private var widgetIds by mutableStateOf(emptyList<Int>())
 
@@ -68,13 +77,6 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun AppTheme(content: @Composable () -> Unit) {
-    val context = LocalContext.current
-    val colors = if (isSystemInDarkTheme()) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-    MaterialTheme(colors, content = content)
-}
-
-@Composable
 private fun Main(widgetIds: List<Int>) {
     Scaffold { padding ->
         Column(
@@ -85,6 +87,8 @@ private fun Main(widgetIds: List<Int>) {
             ConnectionCard()
             WidgetsCard(widgetIds)
             LiveCard()
+            if (Build.VERSION.SDK_INT >= 33) LanguageCard()
+            AboutCard()
         }
     }
 }
@@ -175,13 +179,28 @@ private fun WidgetsCard(ids: List<Int>) {
     val data by Store.data.collectAsState()
     Section(stringResource(R.string.widgets)) {
         if (ids.isEmpty()) Text(stringResource(R.string.widgets_none))
-        ids.forEach { id ->
-            val names = data.widgets[id]?.buttons.orEmpty().joinToString(", ") { it.name }
-            OutlinedButton({ context.startActivity(WidgetConfigActivity.intent(context, id)) }, Modifier.fillMaxWidth()) {
-                Text(names.ifEmpty { stringResource(R.string.widget_unconfigured) }, maxLines = 1)
+        ids.forEachIndexed { index, id ->
+            val config = data.widgets[id] ?: WidgetConfig()
+            OutlinedCard({ context.startActivity(WidgetConfigActivity.intent(context, id)) }, Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(12.dp)) {
+                    Text(
+                        config.name.ifBlank { stringResource(R.string.widget_default_name, index + 1) },
+                        maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall,
+                    )
+                    Text(
+                        config.buttons.joinToString(", ") { it.name }.ifEmpty { stringResource(R.string.widget_unconfigured) },
+                        maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall,
+                    )
+                }
             }
         }
         Button({ requestWidget(context) }, enabled = data.configured) { Text(stringResource(R.string.add_widget)) }
+        Text(stringResource(R.string.transparency, data.transparency))
+        Slider(
+            data.transparency.toFloat(),
+            { value -> Store.update { it.copy(transparency = (value / 5).roundToInt() * 5) } },
+            valueRange = 0f..100f, steps = 19,
+        )
     }
 }
 
@@ -207,5 +226,39 @@ private fun LiveCard() {
                 if (on && Build.VERSION.SDK_INT >= 33) permission.launch(Manifest.permission.POST_NOTIFICATIONS)
             })
         }
+    }
+}
+
+/** Android keeps the choice itself, per app, since version 13. */
+@RequiresApi(33)
+@Composable
+private fun LanguageCard() {
+    val manager = LocalContext.current.getSystemService(LocaleManager::class.java)
+    // Choosing one recreates the activity, so reading it once is enough.
+    val current = remember { manager.applicationLocales.takeIf { !it.isEmpty }?.get(0)?.language }
+    Section(stringResource(R.string.language)) {
+        Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
+            listOf(null to stringResource(R.string.language_system), "en" to "English", "es" to "Español").forEach { (tag, name) ->
+                FilterChip(
+                    current == tag,
+                    { manager.applicationLocales = if (tag == null) LocaleList.getEmptyLocaleList() else LocaleList.forLanguageTags(tag) },
+                    { Text(name) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AboutCard() {
+    val context = LocalContext.current
+    val info = remember { context.packageManager.getPackageInfo(context.packageName, 0) }
+    val installed = remember(LocalConfiguration.current) {
+        DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(info.lastUpdateTime))
+    }
+    Section(stringResource(R.string.about)) {
+        Text(stringResource(R.string.about_version, info.versionName.orEmpty(), info.longVersionCode))
+        Text(stringResource(R.string.about_installed, installed), style = MaterialTheme.typography.bodyMedium)
+        Text(stringResource(R.string.about_independent), style = MaterialTheme.typography.bodySmall)
     }
 }
