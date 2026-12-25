@@ -1,8 +1,0 @@
-<resources>
-    <color name="widget_background">#E6161D25</color>
-    <color name="tile_neutral">#2F3B47</color>
-    <color name="tile_ok">#1F4D38</color>
-    <color name="tile_alert">#6B3A1E</color>
-    <color name="tile_on">#5E5220</color>
-    <color name="tile_busy">#1F4A70</color>
-</resources>

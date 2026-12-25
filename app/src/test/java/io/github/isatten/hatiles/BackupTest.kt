@@ -1,8 +1,10 @@
 package io.github.isatten.hatiles
 
+import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.graphics.Bitmap
 import androidx.test.core.app.ApplicationProvider
+import androidx.work.WorkManager
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.IOException
@@ -31,6 +33,7 @@ class BackupTest {
     private fun widget(name: String) = WidgetConfig(listOf(ButtonConfig(name, name, IconKind.TV, "switch.$name")), name)
 
     @Before fun setUp() {
+        if (!WorkManager.isInitialized()) WorkManager.initialize(context, androidx.work.Configuration.Builder().build())
         Store.encrypt = { it }
         Store.update { AppData() }
     }
@@ -45,7 +48,7 @@ class BackupTest {
         val picture = Images.file(context, image).apply { parentFile?.mkdirs() }
         picture.outputStream().use { Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.PNG, 100, it) }
         val home = widget("home").let { it.copy(buttons = it.buttons.map { b -> b.copy(closedImage = image, holdMs = 3000) }) }
-        val original = AppData("http://ha:8123", "https://ha.example", "secret", true, 60, TextSize.HUGE, mapOf(3 to home))
+        val original = AppData("http://ha:8123", "https://ha.example", "secret", true, 60, TextSize.HUGE, WidgetTheme.DARK, mapOf(3 to home))
         Store.update { original }
         val name = runBlocking { Backup.saveToAppFolder(context) }
         val file = Backup.list(context).single()
@@ -64,6 +67,23 @@ class BackupTest {
         val merged = Backup.merge(AppData(widgets = mapOf(9 to widget("mine"))), backup, setOf(4, 8, 9))
         assertEquals(mapOf(9 to "mine", 4 to "b", 8 to "a"), merged.widgets.mapValues { it.value.name })
         assertEquals(listOf("c"), merged.spare.map { it.name })
+    }
+
+    @Test fun waitingWidgetsGoToTheNextOnesPlaced() {
+        val data = AppData(widgets = mapOf(1 to WidgetConfig()), spare = listOf(widget("a"), widget("b")))
+        // One that was emptied on purpose stays empty.
+        val adopted = data.adopt(listOf(1, 6))
+        assertEquals("a", adopted.widgets.getValue(6).name)
+        assertEquals(emptyList<ButtonConfig>(), adopted.widgets.getValue(1).buttons)
+        assertEquals(listOf("b"), adopted.spare.map { it.name })
+        assertEquals(adopted, adopted.adopt(listOf(1, 6)))
+    }
+
+    @Test fun placingAWidgetFillsItWithTheOneWaiting() {
+        Store.update { AppData(spare = listOf(widget("home"))) }
+        ButtonsReceiver().onUpdate(context, AppWidgetManager.getInstance(context), intArrayOf(12))
+        assertEquals("home", Store.data.value.widgets[12]?.name)
+        assertEquals(emptyList<WidgetConfig>(), Store.data.value.spare)
     }
 
     @Test fun tokenIsOnlyKeptForTheSameServer() {

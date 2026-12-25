@@ -60,6 +60,8 @@ class WidgetConfigActivity : ComponentActivity() {
             finish()
             return
         }
+        Store.update { it.adopt(listOf(id)) }
+        if (!Store.data.value.widgets[id]?.buttons.isNullOrEmpty()) setResult(RESULT_OK, resultOf(id))
         setContent {
             AppTheme {
                 WidgetEditor(Store.data.value.widgets[id] ?: WidgetConfig(), onChange = { save(id, it) }, onClose = ::finish)

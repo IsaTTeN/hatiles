@@ -4,7 +4,6 @@ import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
 import android.text.format.DateFormat
-import androidx.annotation.DrawableRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -59,11 +58,8 @@ private val WHITE = ColorProvider(day = Color.White, night = Color.White)
 /** Colours of the texts, which depend on what is behind them. */
 private class Ink(val text: ColorProvider, val muted: ColorProvider, val pill: GlanceModifier)
 
-private val ON_BACKGROUND = Ink(
-    text = ColorProvider(day = Color(0xFF1B2530), night = Color(0xFFF2F5F8)),
-    muted = ColorProvider(day = Color(0xFF52616F), night = Color(0xFFAFBCC8)),
-    pill = GlanceModifier,
-)
+private fun onBackground(theme: WidgetTheme) =
+    Ink(text = WidgetColor.TEXT.on(theme), muted = WidgetColor.MUTED.on(theme), pill = GlanceModifier)
 
 /** The colour of the wallpaper is unknown, so texts bring their own dark background. */
 private val ON_WALLPAPER = Ink(
@@ -73,6 +69,9 @@ private val ON_WALLPAPER = Ink(
 
 /** Transparency, in percent, from which the wallpaper matters more than the background. */
 private const val SEE_THROUGH = 40
+
+/** Even without transparency, a hint of the wallpaper is let through. */
+private const val OPAQUE = 0.93f
 
 /** Height of the footer with texts of the normal size: enough to tap the gear and not a button. */
 private val FOOTER = 24.dp
@@ -86,6 +85,7 @@ class ButtonsReceiver : GlanceAppWidgetReceiver() {
 
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
         super.onUpdate(context, appWidgetManager, appWidgetIds)
+        Store.update { it.adopt(appWidgetIds.toList()) }
         Sync.schedule(context)
     }
 
@@ -113,13 +113,17 @@ class ButtonsWidget : GlanceAppWidget() {
 private fun Content(widgetId: Int, data: AppData, notes: Map<String, Note>) {
     val context = LocalContext.current
     val buttons = data.widgets[widgetId]?.buttons.orEmpty()
-    val ink = if (data.transparency > SEE_THROUGH) ON_WALLPAPER else ON_BACKGROUND
+    val theme = data.widgetTheme
+    val ink = if (data.transparency > SEE_THROUGH) ON_WALLPAPER else onBackground(theme)
     val frame = GlanceModifier.fillMaxSize()
-        .background(ImageProvider(R.drawable.widget_background), alpha = if (buttons.isEmpty()) 1f else 1f - data.transparency / 100f)
+        .background(
+            ImageProvider(R.drawable.widget_background), alpha = if (buttons.isEmpty()) 1f else (1f - data.transparency / 100f) * OPAQUE,
+            colorFilter = ColorFilter.tint(WidgetColor.BACKGROUND.on(theme)),
+        )
         .padding(8.dp)
     if (buttons.isEmpty()) {
         Box(frame.clickable(actionStartActivity(WidgetConfigActivity.intent(context, widgetId))), Alignment.Center) {
-            Text(context.getString(R.string.widget_empty), style = TextStyle(ON_BACKGROUND.text, 14.sp, textAlign = TextAlign.Center))
+            Text(context.getString(R.string.widget_empty), style = TextStyle(onBackground(theme).text, 14.sp, textAlign = TextAlign.Center))
         }
         return
     }
@@ -138,7 +142,7 @@ private fun Content(widgetId: Int, data: AppData, notes: Map<String, Note>) {
                 row.forEach { button ->
                     Cell(
                         GlanceModifier.defaultWeight().fillMaxHeight(), widgetId, button,
-                        phaseOf(button, data.states, data.offline), notes[button.id], cellWidth, cellHeight, ink, scale, room,
+                        phaseOf(button, data.states, data.offline), notes[button.id], cellWidth, cellHeight, ink, theme, scale, room,
                     )
                 }
                 repeat(columns - row.size) { Spacer(GlanceModifier.defaultWeight()) }
@@ -178,7 +182,7 @@ private fun Footer(data: AppData, ink: Ink, scale: Float, room: Float) {
 @Composable
 private fun Cell(
     modifier: GlanceModifier, widgetId: Int, button: ButtonConfig, phase: Phase, note: Note?, width: Dp, height: Dp,
-    ink: Ink, scale: Float, room: Float,
+    ink: Ink, theme: WidgetTheme, scale: Float, room: Float,
 ) {
     val context = LocalContext.current
     val state = note?.label?.let(context::getString) ?: labelOf(button.icon, phase)?.let(context::getString)
@@ -186,7 +190,9 @@ private fun Cell(
     val tile = minOf(width - 8.dp, height - (if (showState) 38.dp else 22.dp) * room).coerceIn(28.dp, 104.dp)
     Column(modifier.clickable(actionOf(context, widgetId, button)), Alignment.Vertical.CenterVertically, Alignment.Horizontal.CenterHorizontally) {
         Box(
-            GlanceModifier.size(tile).background(ImageProvider(tileOf(button.icon, phase, note))),
+            GlanceModifier.size(tile).background(
+                ImageProvider(R.drawable.tile), colorFilter = ColorFilter.tint(tileOf(button.icon, phase, note).on(theme)),
+            ),
             Alignment.Center,
         ) {
             Image(
@@ -229,14 +235,13 @@ private fun actionOf(context: Context, widgetId: Int, button: ButtonConfig): Act
     else actionRunCallback<PressAction>(actionParametersOf(PressAction.WIDGET to widgetId, PressAction.BUTTON to button.id))
 
 /** Background of an icon: green is safe, orange deserves a look, blue is in between or on its way. */
-@DrawableRes
-private fun tileOf(icon: IconKind, phase: Phase, note: Note?): Int = when {
-    note == Note.SENDING || note == Note.SENT -> R.drawable.tile_busy
-    note != null -> R.drawable.tile_alert
-    phase == Phase.OPENING || phase == Phase.CLOSING || phase == Phase.UNLOCKED -> R.drawable.tile_busy
-    phase == Phase.OPEN -> if (icon.family == Family.POWER) R.drawable.tile_on else R.drawable.tile_alert
-    phase == Phase.CLOSED && icon.family != Family.POWER -> R.drawable.tile_ok
-    else -> R.drawable.tile_neutral
+private fun tileOf(icon: IconKind, phase: Phase, note: Note?): WidgetColor = when {
+    note == Note.SENDING || note == Note.SENT -> WidgetColor.TILE_BUSY
+    note != null -> WidgetColor.TILE_ALERT
+    phase == Phase.OPENING || phase == Phase.CLOSING || phase == Phase.UNLOCKED -> WidgetColor.TILE_BUSY
+    phase == Phase.OPEN -> if (icon.family == Family.POWER) WidgetColor.TILE_ON else WidgetColor.TILE_ALERT
+    phase == Phase.CLOSED && icon.family != Family.POWER -> WidgetColor.TILE_OK
+    else -> WidgetColor.TILE_NEUTRAL
 }
 
 /** Tap on a button without protection. */

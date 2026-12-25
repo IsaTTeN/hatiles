@@ -61,8 +61,8 @@ class WidgetRenderTest {
         else -> emptyList()
     }
 
-    private fun render(file: String, count: Int, width: Int, height: Int, offline: Boolean = false, transparency: Int = 0, from: List<ButtonConfig> = buttons, size: TextSize = TextSize.NORMAL): List<String> {
-        Store.update { AppData(widgets = mapOf(5 to WidgetConfig(from.take(count))), transparency = transparency, textSize = size, states = states, offline = offline, syncedAt = 1) }
+    private fun render(file: String, count: Int, width: Int, height: Int, offline: Boolean = false, transparency: Int = 0, from: List<ButtonConfig> = buttons, size: TextSize = TextSize.NORMAL, theme: WidgetTheme = WidgetTheme.SYSTEM): List<String> {
+        Store.update { AppData(widgets = mapOf(5 to WidgetConfig(from.take(count))), transparency = transparency, textSize = size, widgetTheme = theme, states = states, offline = offline, syncedAt = 1) }
         val info = AppWidgetProviderInfo().apply { provider = ComponentName(context, ButtonsReceiver::class.java) }
         shadowOf(AppWidgetManager.getInstance(context)).addBoundWidget(5, info)
         val views = runBlocking {
@@ -89,6 +89,25 @@ class WidgetRenderTest {
     }
 
     @Test @Config(qualifiers = "es-night-xhdpi") fun nineButtonsAtNight() { render("night", 9, 330, 400) }
+
+    /** Where the background shows, between two tiles and the edge. */
+    private fun background() = Color.luminance(last.getPixel(last.width / 2, 10))
+
+    @Test @Config(qualifiers = "es-xhdpi") fun backgroundCanDifferFromALightPhone() {
+        val modern = listOf(IconKind.GATE_SINGLE, IconKind.GARAGE_MODERN, IconKind.SMART_LOCK, IconKind.LIGHT)
+            .mapIndexed { i, icon -> ButtonConfig("m$i", "Modern", icon, listOf("cover.a", "cover.a", "lock.d", "light.f")[i]) }
+        render("modern-light", 4, 330, 330, from = modern, size = TextSize.LARGE)
+        assertTrue(background() > 0.7f)
+        render("modern-dark", 4, 330, 330, from = modern, size = TextSize.LARGE, theme = WidgetTheme.DARK)
+        assertTrue(background() < 0.1f)
+    }
+
+    @Test @Config(qualifiers = "es-night-xhdpi") fun backgroundCanDifferFromADarkPhone() {
+        render("night-system", 4, 330, 330)
+        assertTrue(background() < 0.1f)
+        render("night-light", 4, 330, 330, theme = WidgetTheme.LIGHT)
+        assertTrue(background() > 0.7f)
+    }
 
     @Test @Config(qualifiers = "es-xhdpi") fun veryLargeText() {
         val texts = render("huge", 9, 330, 400, size = TextSize.HUGE)

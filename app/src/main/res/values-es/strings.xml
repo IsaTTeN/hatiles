@@ -138,7 +138,7 @@
     <string name="restore_confirm">Los ajustes y los widgets de la copia sustituirán a los actuales.</string>
     <string name="restored">Copia restaurada.</string>
     <string name="restored_token">Vuelve a escribir el token de acceso.</string>
-    <string name="restored_spare">Hay widgets pendientes de colocar: añade un widget y elígelos.</string>
+    <string name="restored_spare">Ahora pon tus widgets en la pantalla de inicio, desde el apartado Widgets de arriba.</string>
     <string name="restore_failed">Ese archivo no es una copia válida.</string>
     <string name="spare_title">Usar uno de la copia</string>
     <string name="open_app">Abrir HAtiles</string>
@@ -161,4 +161,10 @@
     <string name="tap_warning">Cuidado: un toque accidental en el coche, o en el widget si desactivas mantener pulsado, puede abrir tu casa.</string>
     <string name="hold_door_help">Al pulsar el widget se abre una ventana para abrir la puerta, o para echar o quitar la llave; echarla es un solo toque.</string>
     <string name="icon_door_wood">Puerta de madera</string>
+    <string name="waiting">De la copia, aún sin poner en la pantalla de inicio.</string>
+    <string name="place">Poner en la pantalla de inicio</string>
+    <string name="widget_theme">Fondo de los widgets</string>
+    <string name="theme_system">Como el móvil</string>
+    <string name="theme_light">Claro</string>
+    <string name="theme_dark">Oscuro</string>
 </resources>

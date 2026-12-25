@@ -79,6 +79,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         widgetIds = AppWidgetManager.getInstance(this).getAppWidgetIds(ComponentName(this, ButtonsReceiver::class.java)).toList()
+        Store.update { it.adopt(widgetIds) }
         LiveService.sync(this)
         Home.scope.launch { Home.refresh() }
     }
@@ -205,13 +206,38 @@ private fun WidgetsCard(ids: List<Int>) {
                 }
             }
         }
+        data.spare.forEach { WaitingWidget(it) }
         Button({ requestWidget(context) }, enabled = data.configured) { Text(stringResource(R.string.add_widget)) }
+        Text(stringResource(R.string.widget_theme))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            WidgetTheme.entries.forEach { theme ->
+                FilterChip(theme == data.widgetTheme, { Store.update { it.copy(widgetTheme = theme) } }, { Text(stringResource(theme.label)) })
+            }
+        }
         Text(stringResource(R.string.transparency, data.transparency))
         Slider(
             data.transparency.toFloat(),
             { value -> Store.update { it.copy(transparency = (value / 5).roundToInt() * 5) } },
             valueRange = 0f..100f, steps = 19,
         )
+    }
+}
+
+/** Widget of a restored backup that is not on the home screen: only the user can put it there. */
+@Composable
+private fun WaitingWidget(widget: WidgetConfig) {
+    val context = LocalContext.current
+    OutlinedCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp), Arrangement.spacedBy(8.dp)) {
+            val buttons = widget.buttons.joinToString(", ") { it.name }
+            Text(widget.name.ifBlank { buttons }, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.waiting), style = MaterialTheme.typography.bodySmall)
+            Button({
+                // The next widget to be placed takes the first one.
+                Store.update { it.copy(spare = listOf(widget) + (it.spare - widget)) }
+                requestWidget(context)
+            }) { Text(stringResource(R.string.place)) }
+        }
     }
 }
 

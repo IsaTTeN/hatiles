@@ -43,6 +43,14 @@ class MainTest {
         Store.update { AppData() }
     }
 
+    @Test fun widgetsOfABackupWaitInSight() {
+        val button = ButtonConfig("a", "Garage", IconKind.GARAGE, "cover.a")
+        Store.update { AppData(spare = listOf(WidgetConfig(listOf(button), "Main screen"))) }
+        compose.onNodeWithText("Main screen").assertIsDisplayed()
+        compose.onNodeWithText("Put on the home screen").assertIsDisplayed()
+        Store.update { AppData() }
+    }
+
     @Test fun urlFieldsShowWhatABackupBrought() {
         Store.update { AppData(localUrl = "http://restored:8123") }
         compose.activityRule.scenario.recreate()

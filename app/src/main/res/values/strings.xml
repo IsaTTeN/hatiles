@@ -138,7 +138,7 @@
     <string name="restore_confirm">The settings and the widgets in the backup will replace the current ones.</string>
     <string name="restored">Backup restored.</string>
     <string name="restored_token">Enter the access token again.</string>
-    <string name="restored_spare">Some widgets are waiting: add a widget and choose them.</string>
+    <string name="restored_spare">Now put your widgets on the home screen, from the Widgets section above.</string>
     <string name="restore_failed">That file is not a valid backup.</string>
     <string name="spare_title">Use one from the backup</string>
     <string name="open_app">Open HAtiles</string>
@@ -161,4 +161,10 @@
     <string name="tap_warning">Careful: an accidental tap in the car, or in the widget if you turn holding off, can open your home.</string>
     <string name="hold_door_help">Pressing the widget opens a window to open the door, or to lock or unlock it; locking takes one tap.</string>
     <string name="icon_door_wood">Wooden door</string>
+    <string name="waiting">From the backup, not on the home screen yet.</string>
+    <string name="place">Put on the home screen</string>
+    <string name="widget_theme">Background of the widgets</string>
+    <string name="theme_system">Like the phone</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
 </resources>

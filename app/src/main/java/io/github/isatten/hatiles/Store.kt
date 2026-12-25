@@ -28,6 +28,7 @@ data class AppData(
     /** How much of the wallpaper shows through the background of the widgets, in percent. */
     val transparency: Int = 0,
     val textSize: TextSize = TextSize.NORMAL,
+    val widgetTheme: WidgetTheme = WidgetTheme.SYSTEM,
     val widgets: Map<Int, WidgetConfig> = emptyMap(),
     /** Widgets of a restored backup that are not on the home screen, waiting to be placed. */
     val spare: List<WidgetConfig> = emptyList(),
@@ -44,6 +45,12 @@ data class AppData(
     /** Buttons for the car; one that is in several widgets appears once. */
     val carButtons: List<ButtonConfig> get() =
         widgets.values.flatMap { it.buttons }.filter { it.car }.distinctBy { listOf(it.entity, it.service, it.name) }
+
+    /** Gives the restored widgets that are waiting to those of [placed] never set up, in order. */
+    fun adopt(placed: Collection<Int>): AppData {
+        val new = placed.filter { it !in widgets }.zip(spare).toMap()
+        return if (new.isEmpty()) this else copy(widgets = widgets + new, spare = spare.drop(new.size))
+    }
 
     fun button(widgetId: Int, buttonId: String?) = widgets[widgetId]?.buttons?.find { it.id == buttonId }
 }

@@ -29,6 +29,7 @@ data class BackupData(
     val live: Boolean = false,
     val transparency: Int = 0,
     val textSize: TextSize = TextSize.NORMAL,
+    val widgetTheme: WidgetTheme = WidgetTheme.SYSTEM,
     val widgets: Map<Int, WidgetConfig> = emptyMap(),
     val spare: List<WidgetConfig> = emptyList(),
 )
@@ -92,7 +93,7 @@ object Backup {
         val data = Store.data.value
         val backup = BackupData(
             localUrl = data.localUrl, externalUrl = data.externalUrl, live = data.live, transparency = data.transparency,
-            textSize = data.textSize, widgets = data.widgets, spare = data.spare,
+            textSize = data.textSize, widgetTheme = data.widgetTheme, widgets = data.widgets, spare = data.spare,
         )
         ZipOutputStream(output).use { zip ->
             zip.putNextEntry(ZipEntry(SETTINGS))
@@ -166,6 +167,7 @@ object Backup {
         return data.copy(
             localUrl = localUrl, externalUrl = externalUrl, token = if (sameServer) data.token else "",
             live = backup.live, transparency = backup.transparency.coerceIn(0, 100), textSize = backup.textSize,
+            widgetTheme = backup.widgetTheme,
             widgets = widgets + adopted,
             spare = others.drop(adopted.size).map { it.value } + backup.spare.map { it.sanitized() },
             offline = true, authFailed = false,
