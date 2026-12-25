@@ -24,6 +24,8 @@ shows the real state of what it controls, and pressing it acts on it.
 - ⚡ **Real time**, optionally, through a permanent connection. Otherwise the widgets refresh when
   pressed and about every 15 minutes.
 - 🎨 **Yours.** Adjustable transparency, your own images as icons, and drag and drop to reorder.
+- 👓 **Easy to read.** Three text sizes for the widgets.
+- 💾 **Backup** of the settings and images, to Downloads or the app folder.
 - 🌍 **English and Spanish.**
 
 ## 🖼️ Icons
@@ -52,7 +54,7 @@ internal test track is enough. To try it without a car, use the
 
 - **Every action is sent once** and never retried: repeating a toggle would undo it.
 - **A state that is not known is shown as such**, with a “?”, instead of the last one seen.
-- **The token is encrypted** with a key of the Android Keystore and left out of backups.
+- **The token is encrypted** with a key of the Android Keystore and left out of the backups, which are not encrypted.
 - **The local URL is tried first on any network.** Over plain `http`, a server at that same address
   on another Wi-Fi could capture the token. If that worries you, use only an `https` URL.
 
@@ -74,6 +76,7 @@ pictures in `app/build/widget-*.png`.
 | `ButtonsWidget` | The widget (Glance) |
 | `ConfirmActivity`, `Circles` | The window with the ring |
 | `MainActivity`, `WidgetConfigActivity`, `ButtonEditor`… | Settings (Compose) |
+| `Backup` | Saving and restoring the settings |
 | `CarService` | Android Auto |
 
 All the artwork is code. Edit `tools/Icons.java` and run:

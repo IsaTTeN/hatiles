@@ -59,8 +59,8 @@ class WidgetRenderTest {
         else -> emptyList()
     }
 
-    private fun render(file: String, count: Int, width: Int, height: Int, offline: Boolean = false, transparency: Int = 0, from: List<ButtonConfig> = buttons): List<String> {
-        Store.update { AppData(widgets = mapOf(5 to WidgetConfig(from.take(count))), transparency = transparency, states = states, offline = offline, syncedAt = 1) }
+    private fun render(file: String, count: Int, width: Int, height: Int, offline: Boolean = false, transparency: Int = 0, from: List<ButtonConfig> = buttons, size: TextSize = TextSize.NORMAL): List<String> {
+        Store.update { AppData(widgets = mapOf(5 to WidgetConfig(from.take(count))), transparency = transparency, textSize = size, states = states, offline = offline, syncedAt = 1) }
         val info = AppWidgetProviderInfo().apply { provider = ComponentName(context, ButtonsReceiver::class.java) }
         shadowOf(AppWidgetManager.getInstance(context)).addBoundWidget(5, info)
         val views = runBlocking {
@@ -86,6 +86,11 @@ class WidgetRenderTest {
     }
 
     @Test @Config(qualifiers = "es-night-xhdpi") fun nineButtonsAtNight() { render("night", 9, 330, 400) }
+
+    @Test @Config(qualifiers = "es-xhdpi") fun veryLargeText() {
+        val texts = render("huge", 9, 330, 400, size = TextSize.HUGE)
+        assertTrue(texts.toString(), "Garaje" in texts && "Cerrada" in texts)
+    }
 
     @Test @Config(qualifiers = "es-xhdpi") fun smallWidget() { render("small", 3, 250, 110) }
 

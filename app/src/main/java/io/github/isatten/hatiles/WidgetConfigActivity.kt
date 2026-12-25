@@ -4,8 +4,8 @@ import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Arrangement
@@ -26,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -37,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
@@ -132,6 +134,7 @@ private fun WidgetEditor(initial: WidgetConfig, onChange: (WidgetConfig) -> Unit
             }
             val button = editing
             if (button == null) {
+                if (config.buttons.isEmpty()) SpareWidgets { set(it) }
                 Grid(config, onChange = ::set, onEdit = { editing = it }, onClose = onClose)
             } else {
                 BackHandler { editing = null }
@@ -176,6 +179,22 @@ private fun ButtonActions(name: String, index: Int, last: Int, onMove: (Int) -> 
         dismissButton = { TextButton({ asking = false }) { Text(stringResource(R.string.cancel)) } },
         text = { Text(stringResource(R.string.delete_confirm, name)) },
     )
+}
+
+/** Widgets of a restored backup that are waiting for a place. */
+@Composable
+private fun SpareWidgets(onPick: (WidgetConfig) -> Unit) {
+    val data by Store.data.collectAsState()
+    if (data.spare.isEmpty()) return
+    Text(stringResource(R.string.spare_title), style = MaterialTheme.typography.titleMedium)
+    data.spare.forEach { widget ->
+        OutlinedButton({
+            Store.update { it.copy(spare = it.spare - widget) }
+            onPick(widget)
+        }, Modifier.fillMaxWidth()) {
+            Text(widget.name.ifBlank { widget.buttons.joinToString(", ") { it.name } }, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
 }
 
 /** Overview of the widget: its name and its buttons, to be opened or dragged around. */

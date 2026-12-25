@@ -78,6 +78,14 @@ class ConfirmTest {
         compose.mainClock.advanceTimeBy(500)
     }
 
+    @Test fun windowFollowsTheTextSize() {
+        Store.update { it.copy(textSize = TextSize.HUGE) }
+        val intent = ConfirmActivity.intent(ApplicationProvider.getApplicationContext(), 7, "b")
+        ActivityScenario.launch<ConfirmActivity>(intent).use { scenario ->
+            scenario.onActivity { assertEquals(1.5f, it.resources.configuration.fontScale) }
+        }
+    }
+
     @Test fun releasingEarlySendsNothing() {
         open()
         holdFor(1_700)

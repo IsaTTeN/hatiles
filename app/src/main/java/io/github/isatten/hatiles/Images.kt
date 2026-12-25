@@ -24,12 +24,19 @@ import kotlinx.coroutines.withContext
 /** Icons uploaded by the user, copied into the app's private storage. */
 object Images {
     /** Enough for the confirmation overlay; the widget and the car get [SMALL] ones. */
-    private const val STORED = 512
+    const val STORED = 512
     const val SMALL = 192
     private const val UNUSED_FOR = 24 * 3600 * 1000L
     private val cache = LruCache<String, Bitmap>(24)
 
     private fun folder(context: Context) = File(context.filesDir, "icons")
+    private val NAME = Regex("[0-9a-f-]{36}\\.png")
+
+    /** Names are always made up by [import]; anything else could point out of the folder. */
+    fun isValidName(name: String) = NAME.matches(name)
+    fun file(context: Context, name: String) = File(folder(context), name)
+    fun usedBy(widgets: Collection<WidgetConfig>): Set<String> =
+        widgets.flatMap { it.buttons }.flatMap { listOfNotNull(it.closedImage, it.openImage) }.toSet()
 
     /** Copies the picture, reduced and without its metadata, and returns the name it is kept under. */
     suspend fun import(context: Context, uri: Uri): String = withContext(Dispatchers.IO) {
@@ -56,7 +63,7 @@ object Images {
     fun load(context: Context, name: String, size: Int): Bitmap? {
         val key = "$name@$size"
         cache[key]?.let { return it }
-        val stored = BitmapFactory.decodeFile(File(folder(context), name).path) ?: return null
+        val stored = BitmapFactory.decodeFile(file(context, name).path) ?: return null
         val longest = max(stored.width, stored.height)
         val bitmap = if (longest <= size) stored else stored.scale(
             (stored.width * size / longest).coerceAtLeast(1), (stored.height * size / longest).coerceAtLeast(1),
@@ -67,7 +74,7 @@ object Images {
 
     /** Deletes the pictures no button uses, sparing recent ones: they may be in an unsaved edit. */
     fun clean(context: Context, data: AppData) {
-        val used = data.widgets.values.flatMap { it.buttons }.flatMap { listOfNotNull(it.closedImage, it.openImage) }.toSet()
+        val used = usedBy(data.widgets.values + data.spare)
         val limit = System.currentTimeMillis() - UNUSED_FOR
         folder(context).listFiles()?.forEach { if (it.name !in used && it.lastModified() < limit) it.delete() }
     }

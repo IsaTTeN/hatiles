@@ -17,6 +17,7 @@ import androidx.annotation.RequiresApi
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -65,7 +66,14 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { AppTheme { Main(widgetIds) } }
+        setContent { AppTheme { Main(widgetIds, onRestored = ::applyBackup) } }
+    }
+
+    /** Starts the screen over, so that its fields show what the backup brought. */
+    private fun applyBackup() {
+        LiveService.sync(this)
+        Home.scope.launch { Home.refresh() }
+        recreate()
     }
 
     override fun onResume() {
@@ -77,7 +85,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun Main(widgetIds: List<Int>) {
+private fun Main(widgetIds: List<Int>, onRestored: () -> Unit) {
     Scaffold { padding ->
         Column(
             Modifier.padding(padding).imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -86,15 +94,17 @@ private fun Main(widgetIds: List<Int>) {
             Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
             ConnectionCard()
             WidgetsCard(widgetIds)
+            TextSizeCard()
             LiveCard()
             if (Build.VERSION.SDK_INT >= 33) LanguageCard()
+            BackupCard(widgetIds, onRestored)
             AboutCard()
         }
     }
 }
 
 @Composable
-private fun Section(title: String, content: @Composable () -> Unit) {
+fun Section(title: String, content: @Composable () -> Unit) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), Arrangement.spacedBy(10.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
@@ -109,8 +119,9 @@ private fun ConnectionCard() {
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val saved = remember { Store.data.value }
-    var local by rememberSaveable { mutableStateOf(saved.localUrl) }
-    var external by rememberSaveable { mutableStateOf(saved.externalUrl) }
+    // Keyed by the stored value: what was typed must not outlive a restored backup.
+    var local by rememberSaveable(key = "local ${saved.localUrl}") { mutableStateOf(saved.localUrl) }
+    var external by rememberSaveable(key = "external ${saved.externalUrl}") { mutableStateOf(saved.externalUrl) }
     // Not saveable: that would write the token unencrypted to the saved instance state.
     var token by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
@@ -226,6 +237,19 @@ private fun LiveCard() {
                 if (on && Build.VERSION.SDK_INT >= 33) permission.launch(Manifest.permission.POST_NOTIFICATIONS)
             })
         }
+    }
+}
+
+@Composable
+private fun TextSizeCard() {
+    val data by Store.data.collectAsState()
+    Section(stringResource(R.string.text_size)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextSize.entries.forEach { size ->
+                FilterChip(size == data.textSize, { Store.update { it.copy(textSize = size) } }, { Text(stringResource(size.label)) })
+            }
+        }
+        Text(stringResource(R.string.text_size_help), style = MaterialTheme.typography.bodySmall)
     }
 }
 

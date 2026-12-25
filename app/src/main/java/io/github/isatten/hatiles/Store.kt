@@ -27,7 +27,10 @@ data class AppData(
     val live: Boolean = false,
     /** How much of the wallpaper shows through the background of the widgets, in percent. */
     val transparency: Int = 0,
+    val textSize: TextSize = TextSize.NORMAL,
     val widgets: Map<Int, WidgetConfig> = emptyMap(),
+    /** Widgets of a restored backup that are not on the home screen, waiting to be placed. */
+    val spare: List<WidgetConfig> = emptyList(),
     val states: Map<String, String> = emptyMap(),
     /** The last attempt to read the states failed, so [states] can't be trusted. */
     val offline: Boolean = true,

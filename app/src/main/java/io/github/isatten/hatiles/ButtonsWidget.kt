@@ -118,28 +118,31 @@ private fun Content(widgetId: Int, data: AppData, notes: Map<String, Note>) {
     val columns = columnsFor(buttons.size)
     val rows = buttons.chunked(columns)
     val size = LocalSize.current
+    val scale = data.textSize.scale
+    // Room taken by the texts, which also grow with the font size of the phone.
+    val room = scale * context.resources.configuration.fontScale
     val footer = size.height >= 110.dp
     val cellWidth = (size.width - 16.dp) / columns
-    val cellHeight = (size.height - 16.dp - (if (footer) 18.dp else 0.dp)) / rows.size
+    val cellHeight = (size.height - 16.dp - (if (footer) 18.dp * room else 0.dp)) / rows.size
     Column(frame) {
         rows.forEach { row ->
             Row(GlanceModifier.fillMaxWidth().defaultWeight()) {
                 row.forEach { button ->
                     Cell(
                         GlanceModifier.defaultWeight().fillMaxHeight(), widgetId, button,
-                        phaseOf(button, data.states, data.offline), notes[button.id], cellWidth, cellHeight, ink,
+                        phaseOf(button, data.states, data.offline), notes[button.id], cellWidth, cellHeight, ink, scale, room,
                     )
                 }
                 repeat(columns - row.size) { Spacer(GlanceModifier.defaultWeight()) }
             }
         }
-        if (footer) Footer(data, ink)
+        if (footer) Footer(data, ink, scale)
     }
 }
 
 /** When the states were last read. Tapping it reads them again. */
 @Composable
-private fun Footer(data: AppData, ink: Ink) {
+private fun Footer(data: AppData, ink: Ink, scale: Float) {
     val context = LocalContext.current
     val time = if (data.syncedAt == 0L) "–" else DateFormat.getTimeFormat(context).format(Date(data.syncedAt))
     val text = when {
@@ -148,19 +151,19 @@ private fun Footer(data: AppData, ink: Ink) {
         else -> context.getString(R.string.footer_synced, time)
     }
     Box(GlanceModifier.fillMaxWidth().padding(top = 2.dp).clickable(actionRunCallback<RefreshAction>()), Alignment.Center) {
-        Text(text, ink.pill, TextStyle(ink.muted, 10.sp, textAlign = TextAlign.Center), maxLines = 1)
+        Text(text, ink.pill, TextStyle(ink.muted, 10.sp * scale, textAlign = TextAlign.Center), maxLines = 1)
     }
 }
 
 @Composable
 private fun Cell(
     modifier: GlanceModifier, widgetId: Int, button: ButtonConfig, phase: Phase, note: Note?, width: Dp, height: Dp,
-    ink: Ink,
+    ink: Ink, scale: Float, room: Float,
 ) {
     val context = LocalContext.current
     val state = note?.label?.let(context::getString) ?: labelOf(button.icon, phase)?.let(context::getString)
-    val showState = height >= 84.dp
-    val tile = minOf(width - 8.dp, height - (if (showState) 38.dp else 22.dp)).coerceIn(28.dp, 104.dp)
+    val showState = height >= 46.dp + 38.dp * room
+    val tile = minOf(width - 8.dp, height - (if (showState) 38.dp else 22.dp) * room).coerceIn(28.dp, 104.dp)
     Column(modifier.clickable(actionOf(context, widgetId, button)), Alignment.Vertical.CenterVertically, Alignment.Horizontal.CenterHorizontally) {
         Box(
             GlanceModifier.size(tile).background(ImageProvider(tileOf(button.icon, phase, note))),
@@ -177,13 +180,13 @@ private fun Cell(
         }
         val name = if (showState || note == null) button.name else state.orEmpty()
         Column(ink.pill, horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(name, style = TextStyle(ink.text, 12.sp, FontWeight.Medium, textAlign = TextAlign.Center), maxLines = 1)
+            Text(name, style = TextStyle(ink.text, 12.sp * scale, FontWeight.Medium, textAlign = TextAlign.Center), maxLines = 1)
             if (showState && state != null) {
-                Text(state, maxLines = 1, style = TextStyle(ink.muted, 11.sp, textAlign = TextAlign.Center))
+                Text(state, maxLines = 1, style = TextStyle(ink.muted, 11.sp * scale, textAlign = TextAlign.Center))
             }
         }
         // Holds the place of the missing state so that the row stays aligned.
-        if (showState && state == null) Text("", style = TextStyle(ink.muted, 11.sp))
+        if (showState && state == null) Text("", style = TextStyle(ink.muted, 11.sp * scale))
     }
 }
 

@@ -33,4 +33,20 @@ class MainTest {
         compose.onNodeWithText("Phone’s").assertIsDisplayed().performClick()
         compose.runOnIdle { assertEquals("", manager.applicationLocales.toLanguageTags()) }
     }
+
+    @Test fun textSizeLeavesTheAppAsItIs() {
+        compose.onNodeWithText("Very large").assertIsDisplayed().performClick()
+        compose.waitForIdle()
+        assertEquals(TextSize.HUGE, Store.data.value.textSize)
+        compose.activityRule.scenario.recreate()
+        compose.activityRule.scenario.onActivity { assertEquals(1f, it.resources.configuration.fontScale) }
+        Store.update { AppData() }
+    }
+
+    @Test fun urlFieldsShowWhatABackupBrought() {
+        Store.update { AppData(localUrl = "http://restored:8123") }
+        compose.activityRule.scenario.recreate()
+        compose.onNodeWithText("http://restored:8123").assertIsDisplayed()
+        Store.update { AppData() }
+    }
 }

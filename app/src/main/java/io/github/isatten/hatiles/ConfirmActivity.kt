@@ -2,6 +2,7 @@ package io.github.isatten.hatiles
 
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -46,6 +47,14 @@ import kotlinx.coroutines.delay
  * long press has to happen in a window of our own.
  */
 class ConfirmActivity : ComponentActivity() {
+    /** The window is part of using the widget, so its texts are as large as the widget's. */
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(newBase)
+        val phone = newBase.resources.configuration.fontScale
+        // Only what is set here is overridden; the rest keeps following the phone.
+        applyOverrideConfiguration(Configuration().apply { fontScale = phone * Store.data.value.textSize.scale })
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -155,22 +164,17 @@ private fun Confirm(button: ButtonConfig, close: () -> Unit) {
     }
 }
 
-/** Slight veil that sets the card apart while the home screen is still seen, blurred by the theme. */
-private val VEIL = Color(0x33000000)
-
-/** Translucent card over the home screen; tapping outside closes it. */
+/** Card over the dimmed home screen; tapping outside closes it. */
 @Composable
 private fun OverlayCard(close: () -> Unit, content: @Composable () -> Unit) {
     Box(
-        Modifier.fillMaxSize().background(VEIL).pointerInput(Unit) { detectTapGestures { close() } },
+        Modifier.fillMaxSize().background(Color(0x99000000)).pointerInput(Unit) { detectTapGestures { close() } },
         Alignment.Center,
     ) {
         Surface(
             // Takes its own taps, which otherwise would go through to the background.
             Modifier.padding(16.dp).widthIn(max = 360.dp).pointerInput(Unit) { detectTapGestures {} },
             shape = RoundedCornerShape(32.dp),
-            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
-            contentColor = MaterialTheme.colorScheme.onSurface,
         ) {
             Column(
                 Modifier.padding(horizontal = 20.dp, vertical = 24.dp), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally,

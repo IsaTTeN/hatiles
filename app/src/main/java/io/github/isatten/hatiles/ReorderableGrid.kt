@@ -36,6 +36,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.round
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import java.util.UUID
 
@@ -47,7 +48,8 @@ import java.util.UUID
 @Composable
 fun ReorderableGrid(buttons: List<ButtonConfig>, onMove: (Int, Int) -> Unit, onEdit: (ButtonConfig) -> Unit) {
     val gap = 8.dp
-    val height = 124.dp
+    // The picture and the margins, plus a line of text.
+    val height = 98.dp + with(LocalDensity.current) { 26.sp.toDp() }
     val slots = if (buttons.size < MAX_BUTTONS) buttons.size + 1 else buttons.size
     val rows = (slots + 2) / 3
     var dragged by remember { mutableStateOf<String?>(null) }
