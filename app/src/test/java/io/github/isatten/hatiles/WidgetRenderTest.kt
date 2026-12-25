@@ -1,0 +1,89 @@
+package io.github.isatten.hatiles
+
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProviderInfo
+import android.content.ComponentName
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.TextView
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
+import androidx.glance.appwidget.GlanceAppWidgetManager
+import androidx.glance.appwidget.compose
+import androidx.test.core.app.ApplicationProvider
+import java.io.File
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** Draws the real widget; the pictures are left in build/widget-*.png to look at. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35])
+class WidgetRenderTest {
+    private val context: Context = ApplicationProvider.getApplicationContext()
+    private val buttons = listOf(
+        ButtonConfig("1", "Garaje", IconKind.GARAGE, "cover.a"),
+        ButtonConfig("2", "Cochera", IconKind.GATE, "cover.b"),
+        ButtonConfig("3", "Entrada", IconKind.DOOR, "switch.c", "binary_sensor.c"),
+        ButtonConfig("4", "Nuki", IconKind.SMART_LOCK, "lock.d"),
+        ButtonConfig("5", "Trastero", IconKind.PADLOCK, "lock.e"),
+        ButtonConfig("6", "Salón", IconKind.LIGHT, "light.f", hold = false),
+        ButtonConfig("7", "Riego", IconKind.SWITCH, "switch.g", hold = false),
+        ButtonConfig("8", "Portal", IconKind.DOOR, "button.h"),
+        ButtonConfig("9", "Jardín", IconKind.GATE, "cover.i"),
+    )
+    private val states = mapOf(
+        "cover.a" to "closed", "cover.b" to "open", "binary_sensor.c" to "on", "lock.d" to "locked", "lock.e" to "unlocked",
+        "light.f" to "on", "switch.g" to "off", "cover.i" to "opening",
+    )
+
+    private fun texts(view: View): List<String> = when (view) {
+        is TextView -> listOf(view.text.toString())
+        is ViewGroup -> (0 until view.childCount).flatMap { texts(view.getChildAt(it)) }
+        else -> emptyList()
+    }
+
+    private fun render(file: String, count: Int, width: Int, height: Int, offline: Boolean = false): List<String> {
+        Store.update { AppData(widgets = mapOf(5 to WidgetConfig(buttons.take(count))), states = states, offline = offline, syncedAt = 1) }
+        val info = AppWidgetProviderInfo().apply { provider = ComponentName(context, ButtonsReceiver::class.java) }
+        shadowOf(AppWidgetManager.getInstance(context)).addBoundWidget(5, info)
+        val views = runBlocking {
+            ButtonsWidget().compose(context, GlanceAppWidgetManager(context).getGlanceIdBy(5), size = DpSize(width.dp, height.dp))
+        }
+        val density = context.resources.displayMetrics.density
+        val root = views.apply(context, FrameLayout(context))
+        val w = (width * density).toInt()
+        val h = (height * density).toInt()
+        root.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
+        root.layout(0, 0, w, h)
+        val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        root.draw(Canvas(bitmap))
+        File("build").mkdirs()
+        File("build/widget-$file.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        return texts(root)
+    }
+
+    @Test @Config(qualifiers = "es-xhdpi") fun nineButtons() {
+        val texts = render("nine", 9, 330, 400)
+        assertTrue(texts.toString(), texts.containsAll(buttons.map { it.name } + listOf("Cerrada", "Abierta", "Abriendo…", "Encendido")))
+    }
+
+    @Test @Config(qualifiers = "es-night-xhdpi") fun nineButtonsAtNight() { render("night", 9, 330, 400) }
+
+    @Test @Config(qualifiers = "es-xhdpi") fun smallWidget() { render("small", 3, 250, 110) }
+
+    @Test @Config(qualifiers = "es-xhdpi") fun offlineShowsNoState() {
+        val texts = render("offline", 6, 330, 270, offline = true)
+        assertTrue(texts.toString(), "Cerrada" !in texts && "Sin datos" in texts)
+    }
+}
