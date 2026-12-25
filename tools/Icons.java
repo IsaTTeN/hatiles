@@ -402,9 +402,9 @@ public class Icons {
         b.append("<text x=\"90\" y=\"480\" fill=\"#CDEBFA\" font-size=\"33\"" + font + ">garage, doors, locks and lights</text>");
         b.append("<text x=\"90\" y=\"540\" fill=\"#7CC4E6\" font-size=\"23\"" + font + ">Android · Android Auto · Works with Home Assistant</text>");
         String[][] tiles = {
-            {"ic_garage_closed", "#BFE8CF", "Garage", "Closed"}, {"ic_gate_open", "#FFD0B0", "Barn", "Open"}, {"ic_door_open", "#FFD0B0", "Entrance", "Open"},
-            {"ic_smartlock_closed", "#BFE8CF", "Front lock", "Locked"}, {"ic_padlock_open", "#FFD0B0", "Storage", "Unlocked"}, {"ic_light_open", "#FFE99A", "Living room", "On"},
-            {"ic_switch_open", "#FFE99A", "Pump", "On"}, {"ic_garage_moving", "#B9DCFA", "Workshop", "Opening…"}, {"ic_light_closed", "#DDE4EA", "Porch", "Off"}};
+            {"ic_garage_closed", "#2B6B4D", "Garage", "Closed"}, {"ic_gate_open", "#A0522A", "Barn", "Open"}, {"ic_door_open", "#A0522A", "Entrance", "Open"},
+            {"ic_smartlock_closed", "#2B6B4D", "Front lock", "Locked"}, {"ic_padlock_open", "#A0522A", "Storage", "Unlocked"}, {"ic_light_open", "#80691F", "Living room", "On"},
+            {"ic_switch_open", "#80691F", "Pump", "On"}, {"ic_garage_moving", "#2A6296", "Workshop", "Opening…"}, {"ic_light_closed", "#4A5A69", "Porch", "Off"}};
         b.append("<rect x=\"728\" y=\"40\" width=\"480\" height=\"560\" rx=\"44\" fill=\"#F7FAFC\"/>");
         for (int i = 0; i < 9; i++) {
             double x = 754 + (i % 3) * 148, y = 62 + (i / 3) * 178;
