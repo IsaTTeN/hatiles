@@ -42,6 +42,8 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     buildFeatures { compose = true }
+    // The language can be changed inside the app, so Google Play must deliver all of them.
+    bundle { language { enableSplit = false } }
     testOptions {
         unitTests.isIncludeAndroidResources = true
         unitTests.all { it.maxParallelForks = 2 }
