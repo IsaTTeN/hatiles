@@ -197,7 +197,7 @@ private fun Cell(
         ) {
             Image(
                 imageOf(button, phase)?.let { Images.load(context, it, Images.SMALL) }?.let(::ImageProvider)
-                    ?: ImageProvider(drawableOf(button.icon, phase)),
+                    ?: ImageProvider(drawableOf(button, phase)),
                 contentDescription = listOfNotNull(button.name, state).joinToString(", "),
                 modifier = GlanceModifier.size(tile * 0.8f),
             )

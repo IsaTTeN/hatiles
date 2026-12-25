@@ -23,7 +23,8 @@ shows the real state of what it controls, and pressing it acts on it.
 - 🚗 **Android Auto.** The same buttons on the car screen, with a single tap.
 - ⚡ **Real time**, optionally, through a permanent connection. Otherwise the widgets refresh when
   pressed and about every 15 minutes.
-- 🎨 **Yours.** Adjustable transparency, your own images as icons, and drag and drop to reorder.
+- 🎨 **Yours.** Adjustable transparency, your own images or another icon for each state,
+  and drag and drop to reorder.
 - 👓 **Easy to read.** Three text sizes for the widgets.
 - 💾 **Backup** of the settings and images, to Downloads or the app folder.
 - 🌍 **English and Spanish.**

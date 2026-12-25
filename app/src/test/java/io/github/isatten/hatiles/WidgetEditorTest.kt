@@ -96,6 +96,16 @@ class WidgetEditorTest {
         assertEquals(true, Store.data.value.widgets.getValue(8).buttons.single().tapOpens)
     }
 
+    @Test fun pictureCanBeAnotherIconAndBeRemoved() {
+        compose.onNodeWithText("Door B").performScrollTo().performClick()
+        compose.onAllNodesWithText("Change image").onLast().performScrollTo().performClick()
+        compose.onNodeWithText("Upload an image from the phone").assertIsDisplayed()
+        compose.onAllNodesWithText("Swing garage").onLast().performClick()
+        assertEquals(null to "icon:GATE", saved().buttons[1].let { it.closedImage to it.openImage })
+        compose.onNodeWithText("Remove").performScrollTo().performClick()
+        assertEquals(null, saved().buttons[1].openImage)
+    }
+
     @Test fun deletingAsksFirst() {
         compose.onNodeWithText("Door B").performScrollTo().performClick()
         compose.onNodeWithText("Delete").performScrollTo().performClick()

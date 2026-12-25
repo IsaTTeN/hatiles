@@ -91,7 +91,7 @@ class CarGridScreen(carContext: CarContext, private val offset: Int) : Screen(ca
     private fun image(button: ButtonConfig, phase: Phase): CarIcon {
         val own = imageOf(button, phase)?.let { Images.load(carContext, it, Images.SMALL) }
         return if (own != null) CarIcon.Builder(IconCompat.createWithBitmap(own)).build()
-        else carContext.icon(drawableOf(button.icon, phase))
+        else carContext.icon(drawableOf(button, phase))
     }
 
     private fun item(button: ButtonConfig, data: AppData): GridItem {

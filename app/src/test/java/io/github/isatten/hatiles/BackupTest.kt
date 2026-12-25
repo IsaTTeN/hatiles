@@ -105,6 +105,13 @@ class BackupTest {
         assertEquals(before, Store.data.value)
     }
 
+    @Test fun borrowedIconsSurviveABackup() {
+        val home = widget("home").let { it.copy(buttons = it.buttons.map { b -> b.copy(closedImage = "icon:TV", openImage = "icon:GONE") }) }
+        val button = Backup.merge(AppData(), BackupData(widgets = mapOf(1 to home)), setOf(1)).widgets.getValue(1).buttons.first()
+        assertEquals("icon:TV" to null, button.closedImage to button.openImage)
+        assertEquals(emptySet<String>(), Images.usedBy(listOf(home)))
+    }
+
     @Test fun picturesCanNotEscapeTheirFolder() {
         val evil = """{"widgets":{"1":{"buttons":[{"id":"x","name":"x","icon":"TV","entity":"switch.x","closedImage":"../../secret","holdMs":0}]}}}"""
         restore(zip("settings.json" to evil.toByteArray(), "icons/../evil.png" to ByteArray(3)), 1)

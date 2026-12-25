@@ -38,9 +38,35 @@ fun drawableOf(icon: IconKind, phase: Phase): Int = when (phase) {
     else -> icon.moving
 }
 
-/** Name of the uploaded picture to draw, if any. */
-fun imageOf(button: ButtonConfig, phase: Phase): String? =
+private const val BUILT_IN = "icon:"
+
+/** How a built-in icon is stored where the name of an uploaded picture would go. */
+fun referenceTo(icon: IconKind) = BUILT_IN + icon.name
+
+/** The built-in icon a stored picture refers to, or null if it is an uploaded one. */
+fun builtInOf(picture: String?): IconKind? =
+    picture?.takeIf { it.startsWith(BUILT_IN) }?.let { name -> IconKind.entries.find { it.name == name.removePrefix(BUILT_IN) } }
+
+private fun chosenPicture(button: ButtonConfig, phase: Phase): String? =
     if (phase == Phase.OPEN) button.openImage ?: button.closedImage else button.closedImage
+
+/** Name of the uploaded picture to draw, if any. */
+fun imageOf(button: ButtonConfig, phase: Phase): String? = chosenPicture(button, phase)?.takeIf { builtInOf(it) == null }
+
+/**
+ * The built-in drawing for a button, which may have borrowed another icon's. A borrowed icon
+ * follows the state even when it was only chosen for the closed one: a door that is open must
+ * never look closed, nor one that is just unlocked look open.
+ */
+@DrawableRes
+fun drawableOf(button: ButtonConfig, phase: Phase): Int {
+    val icon = builtInOf(chosenPicture(button, phase)) ?: return drawableOf(button.icon, phase)
+    return when {
+        phase == Phase.UNLOCKED && icon.family != Family.LOCK -> icon.closed
+        phase == Phase.OPEN && icon.family == Family.LOCK -> if (button.doorLock) button.icon.open else icon.unlocked
+        else -> drawableOf(icon, phase)
+    }
+}
 
 @StringRes
 fun labelOf(icon: IconKind, phase: Phase): Int? = if (icon == IconKind.SMART_LOCK) doorLockLabel(phase) else when (phase) {

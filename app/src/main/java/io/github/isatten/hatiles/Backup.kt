@@ -174,12 +174,14 @@ object Backup {
         )
     }
 
+    private fun isPicture(name: String) = Images.isValidName(name) || builtInOf(name) != null
+
     private fun WidgetConfig.sanitized() = copy(
         buttons = buttons.take(MAX_BUTTONS).map { button ->
             button.copy(
                 holdMs = button.holdMs.coerceIn(500, 5000),
-                closedImage = button.closedImage?.takeIf(Images::isValidName),
-                openImage = button.openImage?.takeIf(Images::isValidName),
+                closedImage = button.closedImage?.takeIf(::isPicture),
+                openImage = button.openImage?.takeIf(::isPicture),
             )
         },
     )

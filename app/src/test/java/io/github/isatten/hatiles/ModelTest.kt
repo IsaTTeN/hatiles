@@ -95,6 +95,29 @@ class ModelTest {
         assertEquals(false, wouldHitTheFrame(nuki, openCommand(nuki)!!, at("unlocked", "on")))
     }
 
+    @Test fun borrowedIconFollowsTheState() {
+        val door = ButtonConfig("a", "a", IconKind.DOOR, "cover.a", closedImage = referenceTo(IconKind.GARAGE))
+        assertEquals(R.drawable.ic_garage_closed, drawableOf(door, Phase.CLOSED))
+        assertEquals(R.drawable.ic_garage_open, drawableOf(door, Phase.OPEN))
+        assertEquals(R.drawable.ic_garage_moving, drawableOf(door, Phase.OPENING))
+        assertEquals(null, imageOf(door, Phase.CLOSED))
+        val both = door.copy(openImage = referenceTo(IconKind.TV))
+        assertEquals(R.drawable.ic_garage_closed, drawableOf(both, Phase.CLOSED))
+        assertEquals(R.drawable.ic_tv_open, drawableOf(both, Phase.OPEN))
+        // An uploaded picture still wins, and an icon that no longer exists falls back to the button's.
+        assertEquals("x.png", imageOf(both.copy(openImage = "x.png"), Phase.OPEN))
+        assertEquals(R.drawable.ic_door_closed, drawableOf(door.copy(closedImage = "icon:GONE"), Phase.CLOSED))
+    }
+
+    @Test fun borrowedIconNeverMakesAnUnlockedDoorLookOpen() {
+        val lock = ButtonConfig("a", "a", IconKind.SMART_LOCK, "lock.a", closedImage = referenceTo(IconKind.DOOR_WOOD))
+        assertEquals(R.drawable.ic_door_wood_closed, drawableOf(lock, Phase.UNLOCKED))
+        assertEquals(R.drawable.ic_door_wood_open, drawableOf(lock, Phase.OPEN))
+        val padlock = lock.copy(closedImage = referenceTo(IconKind.PADLOCK))
+        assertEquals(R.drawable.ic_padlock_open, drawableOf(padlock, Phase.UNLOCKED))
+        assertEquals(R.drawable.ic_door_open, drawableOf(padlock, Phase.OPEN))
+    }
+
     @Test fun defaultsPerDomain() {
         assertEquals("toggle", openCommand(button(IconKind.LIGHT, "light.a"))?.service)
         assertEquals("toggle", openCommand(button(IconKind.GARAGE, "cover.a"))?.service)

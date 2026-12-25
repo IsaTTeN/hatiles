@@ -36,7 +36,7 @@ object Images {
     fun isValidName(name: String) = NAME.matches(name)
     fun file(context: Context, name: String) = File(folder(context), name)
     fun usedBy(widgets: Collection<WidgetConfig>): Set<String> =
-        widgets.flatMap { it.buttons }.flatMap { listOfNotNull(it.closedImage, it.openImage) }.toSet()
+        widgets.flatMap { it.buttons }.flatMap { listOfNotNull(it.closedImage, it.openImage) }.filter(::isValidName).toSet()
 
     /** Copies the picture, reduced and without its metadata, and returns the name it is kept under. */
     suspend fun import(context: Context, uri: Uri): String = withContext(Dispatchers.IO) {
@@ -80,12 +80,12 @@ object Images {
     }
 }
 
-/** The button's own picture for that phase, or the built-in icon. */
+/** The uploaded picture for that phase, or the built-in drawing. */
 @Composable
 fun ButtonImage(button: ButtonConfig, phase: Phase, description: String?, modifier: Modifier) {
     val context = LocalContext.current
     val name = imageOf(button, phase)
     val own = remember(name) { name?.let { Images.load(context, it, 512) }?.asImageBitmap() }
     if (own != null) Image(own, description, modifier)
-    else Image(painterResource(drawableOf(button.icon, phase)), description, modifier)
+    else Image(painterResource(drawableOf(button, phase)), description, modifier)
 }

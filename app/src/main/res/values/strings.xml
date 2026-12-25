@@ -90,9 +90,11 @@
     <string name="icon_gate_modern">Modern swing garage</string>
     <string name="icon_gate_single">Single-leaf garage</string>
     <string name="transparency">Background transparency: %1$d %%</string>
-    <string name="own_images">Your own images</string>
-    <string name="own_images_help">Optional. They replace the icon chosen above, which still decides the wording. With only the closed one, it is used for both states. PNG with a transparent background looks best.</string>
-    <string name="upload">Upload image</string>
+    <string name="own_images">Picture of each state</string>
+    <string name="own_images_help">Optional. Use an image from your phone or another icon of the app; the icon chosen above still decides the wording. An image chosen only for the first state is used for both, while an icon changes with the state. For images, PNG with a transparent background looks best.</string>
+    <string name="change_image">Change image</string>
+    <string name="upload_from_phone">Upload an image from the phone</string>
+    <string name="built_in_icons">Or use an icon of the app</string>
     <string name="remove_image">Remove</string>
     <string name="image_error">That file could not be read as an image.</string>
     <string name="widget_name">Widget name</string>

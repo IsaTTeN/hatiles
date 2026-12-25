@@ -35,13 +35,16 @@ fun OwnImages(button: ButtonConfig, onChange: (ButtonConfig) -> Unit) {
     val scope = rememberCoroutineScope()
     val current by rememberUpdatedState(button)
     var forOpen by rememberSaveable { mutableStateOf(false) }
+    var choosing by rememberSaveable { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
+    fun use(picture: String?, open: Boolean) =
+        onChange(if (open) current.copy(openImage = picture) else current.copy(closedImage = picture))
+
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) scope.launch {
             failed = false
             try {
-                val name = Images.import(context.applicationContext, uri)
-                onChange(if (forOpen) current.copy(openImage = name) else current.copy(closedImage = name))
+                use(Images.import(context.applicationContext, uri), forOpen)
             } catch (_: IOException) {
                 failed = true
             }
@@ -53,20 +56,25 @@ fun OwnImages(button: ButtonConfig, onChange: (ButtonConfig) -> Unit) {
         listOf(Phase.CLOSED, Phase.OPEN).forEach { phase ->
             val open = phase == Phase.OPEN
             val own = if (open) button.openImage else button.closedImage
-            OutlinedCard({ forOpen = open; picker.launch("image/*") }, Modifier.weight(1f)) {
+            OutlinedCard({ forOpen = open; choosing = true }, Modifier.weight(1f)) {
                 Column(Modifier.fillMaxWidth().padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     ButtonImage(button, phase, null, Modifier.size(64.dp))
                     Text(stringResource(labelOf(button.icon, phase)!!))
-                    if (own == null) {
-                        Text(stringResource(R.string.upload), Modifier.padding(12.dp), color = MaterialTheme.colorScheme.primary)
-                    } else {
-                        TextButton({ onChange(if (open) button.copy(openImage = null) else button.copy(closedImage = null)) }) {
-                            Text(stringResource(R.string.remove_image))
-                        }
-                    }
+                    Text(
+                        stringResource(R.string.change_image), Modifier.padding(top = 12.dp, bottom = 8.dp),
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    if (own != null) TextButton({ use(null, open) }) { Text(stringResource(R.string.remove_image)) }
                 }
             }
         }
     }
+    if (choosing) PicturePicker(
+        stringResource(labelOf(button.icon, if (forOpen) Phase.OPEN else Phase.CLOSED)!!), forOpen,
+        builtInOf(if (forOpen) button.openImage else button.closedImage),
+        onDismiss = { choosing = false },
+        onUpload = { choosing = false; picker.launch("image/*") },
+        onPick = { choosing = false; failed = false; use(referenceTo(it), forOpen) },
+    )
     if (failed) Text(stringResource(R.string.image_error), color = MaterialTheme.colorScheme.error)
 }

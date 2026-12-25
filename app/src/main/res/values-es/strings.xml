@@ -90,9 +90,11 @@
     <string name="icon_gate_modern">Abatiente moderno</string>
     <string name="icon_gate_single">Abatiente de una hoja</string>
     <string name="transparency">Transparencia del fondo: %1$d %%</string>
-    <string name="own_images">Tus propias imágenes</string>
-    <string name="own_images_help">Opcional. Sustituyen al icono elegido arriba, que sigue decidiendo los textos. Si solo subes la primera, se usa para los dos estados. Lo que mejor queda es un PNG con fondo transparente.</string>
-    <string name="upload">Subir imagen</string>
+    <string name="own_images">Imagen de cada estado</string>
+    <string name="own_images_help">Opcional. Usa una imagen de tu teléfono u otro icono de la aplicación; el icono elegido arriba sigue decidiendo los textos. Si solo pones una imagen en el primer estado, se usa para los dos; un icono, en cambio, cambia con el estado. Para las imágenes, lo que mejor queda es un PNG con fondo transparente.</string>
+    <string name="change_image">Cambiar imagen</string>
+    <string name="upload_from_phone">Subir una imagen del teléfono</string>
+    <string name="built_in_icons">O usar un icono de la aplicación</string>
     <string name="remove_image">Quitar</string>
     <string name="image_error">Ese archivo no se pudo leer como imagen.</string>
     <string name="widget_name">Nombre del widget</string>
