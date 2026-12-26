@@ -146,6 +146,20 @@ class WidgetRenderTest {
         assertTrue(Color.alpha(last.getPixel(last.width / 2, 6)) > 200)
     }
 
+    @Test @Config(qualifiers = "es-xhdpi") fun borrowedIconIsDrawnInEveryState() {
+        fun pixels(button: ButtonConfig): IntArray {
+            render("borrowed", 1, 160, 160, from = listOf(button))
+            return IntArray(last.width * last.height).also { last.getPixels(it, 0, last.width, 0, 0, last.width, last.height) }
+        }
+        for (entity in listOf("cover.a", "cover.b", "cover.i", "button.h")) {
+            val garage = ButtonConfig("b", "Garaje", IconKind.GARAGE, entity)
+            val before = pixels(garage)
+            val borrowed = pixels(garage.copy(closedImage = referenceTo(IconKind.DOOR_WOOD)))
+            assertTrue(entity, !before.contentEquals(borrowed))
+            assertTrue(entity, borrowed.contentEquals(pixels(garage.copy(icon = IconKind.DOOR_WOOD))))
+        }
+    }
+
     @Test @Config(qualifiers = "es-xhdpi") fun uploadedPictureReplacesTheIcon() {
         val file = File(context.cacheDir, "big.png")
         val big = Bitmap.createBitmap(1200, 600, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.MAGENTA) }

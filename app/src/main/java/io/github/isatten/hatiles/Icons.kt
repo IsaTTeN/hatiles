@@ -63,10 +63,19 @@ fun drawableOf(button: ButtonConfig, phase: Phase): Int {
     val icon = builtInOf(chosenPicture(button, phase)) ?: return drawableOf(button.icon, phase)
     return when {
         phase == Phase.UNLOCKED && icon.family != Family.LOCK -> icon.closed
-        phase == Phase.OPEN && icon.family == Family.LOCK -> if (button.doorLock) button.icon.open else icon.unlocked
+        phase == Phase.OPEN && icon.family == Family.LOCK -> if (button.doorLock && button.openImage == null) button.icon.open else icon.unlocked
         else -> drawableOf(icon, phase)
     }
 }
+
+/**
+ * A door lock as drawn in its window, where the pictures tell the actions apart. Opening is shown
+ * with the open door the user chose; the key always keeps its own drawings.
+ */
+fun forWindow(button: ButtonConfig): ButtonConfig = if (!button.doorLock) button else button.copy(
+    closedImage = null,
+    openImage = button.openImage ?: button.closedImage?.takeIf { builtInOf(it)?.family == Family.BARRIER },
+)
 
 @StringRes
 fun labelOf(icon: IconKind, phase: Phase): Int? = if (icon == IconKind.SMART_LOCK) doorLockLabel(phase) else when (phase) {

@@ -139,8 +139,7 @@ private fun Confirm(button: ButtonConfig, close: () -> Unit) {
         }
 
         if (choices.isNotEmpty()) {
-            // The pictures of a door lock tell its actions apart, which those of the user can not.
-            val drawn = if (button.doorLock) button.copy(closedImage = null, openImage = null) else button
+            val drawn = forWindow(button)
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                 verticalArrangement = Arrangement.spacedBy(12.dp), maxItemsInEachRow = 2,

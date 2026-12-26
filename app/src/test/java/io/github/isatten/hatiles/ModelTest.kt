@@ -118,6 +118,20 @@ class ModelTest {
         assertEquals(R.drawable.ic_door_open, drawableOf(padlock, Phase.OPEN))
     }
 
+    @Test fun lockWindowOpensTheDoorTheUserChose() {
+        val lock = ButtonConfig("a", "a", IconKind.SMART_LOCK, "lock.a")
+        fun shown(button: ButtonConfig, phase: Phase) = forWindow(button).let { imageOf(it, phase) ?: drawableOf(it, phase) }
+        val wood = referenceTo(IconKind.DOOR_WOOD)
+        for (button in listOf(lock.copy(openImage = wood), lock.copy(closedImage = wood))) {
+            assertEquals(R.drawable.ic_door_wood_open, shown(button, Phase.OPEN))
+            assertEquals(R.drawable.ic_smartlock_open, shown(button, Phase.UNLOCKED))
+            assertEquals(R.drawable.ic_smartlock_closed, shown(button, Phase.CLOSED))
+        }
+        assertEquals("x.png", shown(lock.copy(openImage = "x.png"), Phase.OPEN))
+        assertEquals(R.drawable.ic_door_open, shown(lock.copy(closedImage = "x.png"), Phase.OPEN))
+        assertEquals(R.drawable.ic_padlock_open, drawableOf(lock.copy(openImage = referenceTo(IconKind.PADLOCK)), Phase.OPEN))
+    }
+
     @Test fun defaultsPerDomain() {
         assertEquals("toggle", openCommand(button(IconKind.LIGHT, "light.a"))?.service)
         assertEquals("toggle", openCommand(button(IconKind.GARAGE, "cover.a"))?.service)
