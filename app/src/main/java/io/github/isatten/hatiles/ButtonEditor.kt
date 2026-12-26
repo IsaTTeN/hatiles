@@ -33,7 +33,7 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 
 /** What an entity is being chosen for. */
-private enum class Role { OPENS, CLOSES, STATE, DOOR }
+private enum class Role { OPENS, CLOSES, STATE, DOOR, CONDITION }
 
 /** Kinds of entity that can tell whether a door is open. */
 private val DOOR_SENSORS = setOf("binary_sensor", "cover", "input_boolean")
@@ -60,7 +60,7 @@ fun ButtonEditor(button: ButtonConfig, entities: List<Entity>?, onChange: (Butto
     if (button.entity.isNotEmpty() && !button.alarm && (!button.doorLock || button.lockEntity == null || button.stateEntity != null)) {
         StateSource(button, onChange) { picking = Role.STATE }
     }
-    BlinkOptions(button, onChange)
+    BlinkOptions(button, entities, onChange) { picking = Role.CONDITION }
     if (button.viewOnly) Text(stringResource(R.string.view_only), style = MaterialTheme.typography.bodySmall)
     else HoldOptions(button, onChange)
     if (button.doorLock) TapAction(button, onChange)
@@ -205,7 +205,7 @@ private fun StateSource(button: ButtonConfig, onChange: (ButtonConfig) -> Unit, 
 }
 
 @Composable
-private fun BlinkOptions(button: ButtonConfig, onChange: (ButtonConfig) -> Unit) {
+private fun BlinkOptions(button: ButtonConfig, entities: List<Entity>?, onChange: (ButtonConfig) -> Unit, onPick: () -> Unit) {
     val choices = blinkChoices(button)
     if (choices.isEmpty()) return
     Text(stringResource(R.string.blink_title), style = MaterialTheme.typography.titleMedium)
@@ -226,6 +226,28 @@ private fun BlinkOptions(button: ButtonConfig, onChange: (ButtonConfig) -> Unit)
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
     )
     Text(stringResource(R.string.blink_help), style = MaterialTheme.typography.bodySmall)
+    BlinkCondition(button.blinkIf, entities, { onChange(button.copy(blinkIf = it)) }, onPick)
+}
+
+/** The other thing that has to be true for the icon to blink, if any. */
+@Composable
+private fun BlinkCondition(condition: Condition?, entities: List<Entity>?, onChange: (Condition) -> Unit, onPick: () -> Unit) {
+    EntityField(stringResource(R.string.blink_if), condition?.entity ?: stringResource(R.string.blink_always), onPick)
+    if (condition == null) return
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FilterChip(!condition.not, { onChange(condition.copy(not = false)) }, { Text(stringResource(R.string.condition_is)) })
+        FilterChip(condition.not, { onChange(condition.copy(not = true)) }, { Text(stringResource(R.string.condition_is_not)) })
+    }
+    OutlinedTextField(
+        condition.state, { onChange(condition.copy(state = it.take(60))) }, Modifier.fillMaxWidth(),
+        label = { Text(stringResource(R.string.condition_state)) }, singleLine = true, isError = condition.state.isBlank(),
+    )
+    Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
+        statesFor(condition.entity, entities.orEmpty()).forEach { state ->
+            FilterChip(state == condition.state, { onChange(condition.copy(state = state)) }, { Text(state) })
+        }
+    }
+    Text(stringResource(R.string.condition_help), style = MaterialTheme.typography.bodySmall)
 }
 
 @Composable
@@ -251,12 +273,14 @@ private fun HoldOptions(button: ButtonConfig, onChange: (ButtonConfig) -> Unit) 
 private fun RolePicker(role: Role, button: ButtonConfig, entities: List<Entity>?, onDismiss: () -> Unit, onPick: (ButtonConfig) -> Unit) {
     val none = when {
         role == Role.OPENS -> null
+        role == Role.CONDITION -> stringResource(R.string.blink_always)
         role == Role.DOOR || (role == Role.CLOSES && !isLock(button.entity)) -> stringResource(R.string.state_none)
         else -> stringResource(R.string.state_default)
     }
     // Any entity can tell a state, but only some can be acted upon.
     val candidates = when (role) {
         Role.STATE -> entities
+        Role.CONDITION -> entities?.filter(::canBeCondition)
         Role.DOOR -> entities?.filter { domainOf(it.id) in DOOR_SENSORS }
         Role.CLOSES -> entities?.filter { servicesOf(it.id).isNotEmpty() }
         // What can be pressed goes first; of the sensors, those that measure have no state to draw.
@@ -268,6 +292,7 @@ private fun RolePicker(role: Role, button: ButtonConfig, entities: List<Entity>?
         onPick(
             when (role) {
                 Role.STATE -> button.copy(stateEntity = entity?.id)
+                Role.CONDITION -> button.copy(blinkIf = entity?.let(::conditionOn))
                 Role.DOOR -> button.copy(doorEntity = entity?.id, doorInverted = false)
                 Role.CLOSES -> button.copy(closeEntity = entity?.id, closeService = null)
                 Role.OPENS -> if (entity == null) button

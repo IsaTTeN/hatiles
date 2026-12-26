@@ -270,4 +270,10 @@
     <string name="service_dock">Volver a la base</string>
     <string name="service_pause">Pausar</string>
     <string name="view_only">Esta entidad solo informa de su estado: el botón lo muestra y, al pulsarlo, lo vuelve a leer.</string>
+    <string name="blink_if">Y solo si…</string>
+    <string name="blink_always">Sin otra condición</string>
+    <string name="condition_is">Es</string>
+    <string name="condition_is_not">No es</string>
+    <string name="condition_state">Estado</string>
+    <string name="condition_help">Los estados se escriben como en Home Assistant. Para una persona, «No es home» significa que está fuera, sea donde sea. Los minutos cuentan desde que se cumple todo a la vez y, si no se conoce el estado, no parpadea.</string>
 </resources>

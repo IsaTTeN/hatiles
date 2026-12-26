@@ -3,6 +3,11 @@
 Versions marked with 📦 can be downloaded from the
 [releases](https://github.com/IsaTTeN/hatiles/releases); the others are steps between them.
 
+## 0.14.0 (2026-12-26)
+
+- Added: blinking can depend on another entity: that it is, or is not, in a state. For example, the
+  garage is open and you are not home.
+
 ## 0.13.0 (2026-12-26)
 
 - Added: 26 icons, 42 in all: appliances, climate and water, multimedia, lamps and power, windows,

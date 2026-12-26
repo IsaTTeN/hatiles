@@ -41,10 +41,14 @@ data class AppData(
     /** When each of [states] changed to what it is. */
     val since: Map<String, Long> = emptyMap(),
     val arrivals: List<Arrival> = emptyList(),
+    /** Since when each condition holds. Someone who is out and goes from one zone to another is still out. */
+    val heldSince: Map<Condition, Long> = emptyMap(),
 ) {
     val bases: List<String> get() = listOf(localUrl, externalUrl).filter { it.isNotEmpty() }
     val configured: Boolean get() = bases.isNotEmpty() && token.isNotEmpty()
-    val watched: Set<String> get() = widgets.values.flatMap { it.buttons }.flatMap { it.sources }.toSet() + arrivals.map { it.entity }
+    val watched: Set<String> get() = widgets.values.flatMap { it.buttons }.flatMap { it.sources }.toSet() + arrivals.map { it.entity } + conditions.map { it.entity }
+    private val conditions: Set<Condition> get() =
+        widgets.values.flatMap { it.buttons }.filter { it.blinkWhen.isNotEmpty() }.mapNotNull { it.blinkIf }.toSet()
     /** Buttons for the car; one that is in several widgets appears once. */
     val carButtons: List<ButtonConfig> get() =
         widgets.values.flatMap { it.buttons }.filter { it.car }.distinctBy { listOf(it.entity, it.service, it.name) }
@@ -58,7 +62,10 @@ data class AppData(
     /** The data with the states just read of the entities that are in use. */
     fun with(readings: Map<String, Reading>, now: Long): AppData {
         val changes = readings.mapValues { (id, new) -> new.since ?: since[id].takeIf { states[id] == new.state } ?: now }
-        return copy(states = (states + readings.states()).filterKeys(watched::contains), since = (since + changes).filterKeys(watched::contains))
+        val newStates = (states + readings.states()).filterKeys(watched::contains)
+        val newSince = (since + changes).filterKeys(watched::contains)
+        val held = conditions.filter { it.holds(newStates) }.associateWith { heldSince[it] ?: newSince[it.entity] ?: now }
+        return copy(states = newStates, since = newSince, heldSince = held)
     }
 
     fun button(widgetId: Int, buttonId: String?) = widgets[widgetId]?.buttons?.find { it.id == buttonId }
@@ -66,7 +73,7 @@ data class AppData(
 
 /** All persistent data, in memory and in private preferences; the token is encrypted. */
 object Store {
-    private val json = Json { ignoreUnknownKeys = true; coerceInputValues = true }
+    private val json = Json { ignoreUnknownKeys = true; coerceInputValues = true; allowStructuredMapKeys = true }
     private val mutable = MutableStateFlow(AppData())
     private lateinit var prefs: SharedPreferences
     internal var encrypt: (String) -> String = TokenCipher::encrypt

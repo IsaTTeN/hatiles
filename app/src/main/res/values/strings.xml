@@ -270,4 +270,10 @@
     <string name="service_dock">Return to base</string>
     <string name="service_pause">Pause</string>
     <string name="view_only">This entity only tells its state: the button shows it, and pressing it reads it again.</string>
+    <string name="blink_if">And only if…</string>
+    <string name="blink_always">No other condition</string>
+    <string name="condition_is">Is</string>
+    <string name="condition_is_not">Is not</string>
+    <string name="condition_state">State</string>
+    <string name="condition_help">The states are written as in Home Assistant. For a person, “is not home” means being out, wherever that is. The minutes count from when everything is true at once, and if the state is not known, it does not blink.</string>
 </resources>

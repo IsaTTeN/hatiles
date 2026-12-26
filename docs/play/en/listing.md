@@ -36,6 +36,7 @@ ALARMS
 ICONS THAT BLINK
 • Choose the states that deserve attention: a garage left open, a door nobody locked.
 • Right away, or only after the minutes you set.
+• With a condition if you want: for example, only when you are not home.
 
 ANDROID AUTO
 • The same buttons on the car screen, with a single tap. An alarm only shows its state.

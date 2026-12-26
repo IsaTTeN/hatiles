@@ -44,6 +44,8 @@ data class ButtonConfig(
     /** States in which the icon blinks, once it has been [blinkAfter] minutes in them. */
     val blinkWhen: Set<Phase> = emptySet(),
     val blinkAfter: Int = 0,
+    /** What else has to be true to blink. */
+    val blinkIf: Condition? = null,
     /** For alarms: the ways to arm to choose from, and whether disarming asks for what unlocks the phone. */
     val armModes: Set<ArmMode> = setOf(ArmMode.HOME, ArmMode.AWAY),
     val auth: Boolean = false,

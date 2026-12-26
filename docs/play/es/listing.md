@@ -36,6 +36,7 @@ ALARMAS
 ICONOS QUE PARPADEAN
 • Elige los estados que merecen atención: un garaje abierto, una puerta sin llave.
 • Enseguida, o solo pasados los minutos que indiques.
+• Con una condición si quieres: por ejemplo, solo cuando no estés en casa.
 
 ANDROID AUTO
 • Los mismos botones en la pantalla del coche, con un solo toque. La alarma solo muestra su estado.

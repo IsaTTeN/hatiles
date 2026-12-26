@@ -31,7 +31,8 @@ shows the real state of what it controls, and pressing it acts on it.
 - 🚨 **Alarms.** Arm with a tap; disarm by holding, with the code of the panel or with your fingerprint
   or PIN. The code is never saved.
 - 🔔 **Blinking icons.** Choose the states that deserve attention and, if you want, for how many
-  minutes: a garage left open, a door nobody locked.
+  minutes: a garage left open, a door nobody locked. It can also depend on another entity, such as
+  you not being home.
 - 🚗 **Android Auto.** Your buttons on the car screen, with a single tap. Each one can be on the phone,
   in the car or in both.
 - ⚡ **Real time**, optionally, through a permanent connection. Otherwise the widgets refresh when
@@ -145,7 +146,7 @@ pictures in `app/build/`.
 | `Store` | Everything that is saved, in memory and on disk |
 | `HaClient`, `HaMessages` | REST and WebSocket access to Home Assistant |
 | `Home`, `Sync`, `LiveService` | Reading states and running actions: on demand, periodically and in real time |
-| `Blink` | When an icon has to start blinking |
+| `Blink`, `Condition` | When an icon has to start blinking, and what else has to be true |
 | `ButtonsWidget`, `WidgetColors` | The widget (Glance) |
 | `ConfirmActivity`, `Circles` | The window with the ring |
 | `MainActivity`, `WidgetConfigActivity`, `ButtonEditor`… | Settings (Compose) |

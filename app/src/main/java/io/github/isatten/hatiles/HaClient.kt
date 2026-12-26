@@ -29,7 +29,7 @@ class AuthException : IOException("Home Assistant rejected the token")
 /** The request may have reached Home Assistant, but no answer came back. */
 class UnconfirmedException(cause: IOException) : IOException(cause)
 
-data class Entity(val id: String, val name: String, val state: String, val features: Int = 0) {
+data class Entity(val id: String, val name: String, val state: String, val features: Int = 0, val passive: Boolean = false) {
     /** Only meaningful for locks: whether it can also pull the latch. */
     val unlatches: Boolean get() = features and 1 != 0
 }
@@ -55,7 +55,8 @@ class HaClient(private val bases: List<String>, private val token: String) {
             val attributes = o["attributes"] as? JsonObject
             val name = (attributes?.get("friendly_name") as? JsonPrimitive)?.contentOrNull
             val features = (attributes?.get("supported_features") as? JsonPrimitive)?.intOrNull ?: 0
-            Entity(id, name ?: id, o.getValue("state").jsonPrimitive.content, features)
+            val passive = (attributes?.get("passive") as? JsonPrimitive)?.contentOrNull == "true"
+            Entity(id, name ?: id, o.getValue("state").jsonPrimitive.content, features, passive)
         }
     }.second
 

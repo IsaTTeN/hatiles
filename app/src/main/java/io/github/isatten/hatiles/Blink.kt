@@ -20,7 +20,11 @@ fun blinkAt(button: ButtonConfig, data: AppData): Long? {
     if (phase !in button.blinkWhen) return null
     // An open door is open whatever its key does; any other state needs all the sources to agree.
     val sources = if (doorOf(button, data.states) == Phase.OPEN) setOfNotNull(button.doorEntity) else button.sources
-    return sources.maxOf { data.since[it] ?: 0 } + button.blinkAfter * MINUTE
+    val start = sources.maxOf { data.since[it] ?: 0 }
+    val condition = button.blinkIf ?: return start + button.blinkAfter * MINUTE
+    if (!condition.holds(data.states)) return null
+    // The wait starts when everything is true at once.
+    return maxOf(start, data.heldSince[condition] ?: data.since[condition.entity] ?: 0) + button.blinkAfter * MINUTE
 }
 
 /** The moments at which some button starts blinking, in order. */
