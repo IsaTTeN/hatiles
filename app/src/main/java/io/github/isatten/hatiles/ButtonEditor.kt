@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
@@ -44,7 +43,7 @@ private val DOOR_SENSORS = setOf("binary_sensor", "cover", "input_boolean")
  * change goes to [onChange]. While [entities] is null they are still loading.
  */
 @Composable
-fun ButtonEditor(button: ButtonConfig, entities: List<Entity>?, onChange: (ButtonConfig) -> Unit, onDone: () -> Unit) {
+fun ButtonEditor(button: ButtonConfig, entities: List<Entity>?, onChange: (ButtonConfig) -> Unit) {
     var picking by remember { mutableStateOf<Role?>(null) }
 
     IconPicker(button, onChange)
@@ -69,7 +68,6 @@ fun ButtonEditor(button: ButtonConfig, entities: List<Entity>?, onChange: (Butto
         stringResource(if (button.isComplete) R.string.autosaved else R.string.incomplete), style = MaterialTheme.typography.bodySmall,
         color = if (button.isComplete) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
     )
-    Button(onDone) { Text(stringResource(R.string.done)) }
 
     picking?.let { role ->
         RolePicker(role, button, entities, onDismiss = { picking = null }) {

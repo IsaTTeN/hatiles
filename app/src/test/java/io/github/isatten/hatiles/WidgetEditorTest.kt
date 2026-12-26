@@ -6,6 +6,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -113,6 +114,14 @@ class WidgetEditorTest {
         compose.onAllNodesWithText("Open").onLast().performClick()
         compose.onNodeWithText("Only after this many minutes").performScrollTo().performTextInput("10x")
         assertEquals(setOf(Phase.OPEN) to 10, saved().buttons[1].let { it.blinkWhen to it.blinkAfter })
+    }
+
+    @Test fun backLeavesTheButtonWithItsChanges() {
+        compose.onNodeWithText("Door B").performScrollTo().performClick()
+        compose.onNodeWithText("Name").performScrollTo().performTextReplacement("Cellar")
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.onNodeWithText("Widget buttons").assertIsDisplayed()
+        compose.onNodeWithText("Cellar").performScrollTo().assertIsDisplayed()
     }
 
     @Test fun deletingAsksFirst() {

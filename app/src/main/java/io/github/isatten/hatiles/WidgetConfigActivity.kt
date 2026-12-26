@@ -17,13 +17,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -37,6 +40,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -94,6 +98,7 @@ private val configSaver = Saver<WidgetConfig, String>({ Json.encodeToString(it) 
 private val buttonSaver = Saver<ButtonConfig?, String>({ Json.encodeToString(it) }, { Json.decodeFromString<ButtonConfig?>(it) })
 
 /** Shows the grid of buttons or, while one is being edited, its form. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun WidgetEditor(initial: WidgetConfig, onChange: (WidgetConfig) -> Unit, onClose: () -> Unit) {
     val context = LocalContext.current
@@ -120,7 +125,17 @@ private fun WidgetEditor(initial: WidgetConfig, onChange: (WidgetConfig) -> Unit
         }
     }
 
-    Scaffold { padding ->
+    // There is nothing to confirm, so going back is the only way out.
+    Scaffold(topBar = {
+        TopAppBar(
+            title = { Text(stringResource(if (editing == null) R.string.widget_title else R.string.button_title)) },
+            navigationIcon = {
+                IconButton({ if (editing == null) onClose() else editing = null }) {
+                    Icon(painterResource(R.drawable.ic_back), stringResource(R.string.back))
+                }
+            },
+        )
+    }) { padding ->
         Column(
             Modifier.padding(padding).imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
             Arrangement.spacedBy(12.dp),
@@ -137,7 +152,7 @@ private fun WidgetEditor(initial: WidgetConfig, onChange: (WidgetConfig) -> Unit
             val button = editing
             if (button == null) {
                 if (config.buttons.isEmpty()) SpareWidgets { set(it) }
-                Grid(config, onChange = ::set, onEdit = { editing = it }, onClose = onClose)
+                Grid(config, onChange = ::set, onEdit = { editing = it })
             } else {
                 BackHandler { editing = null }
                 ButtonEditor(
@@ -149,7 +164,6 @@ private fun WidgetEditor(initial: WidgetConfig, onChange: (WidgetConfig) -> Unit
                             set(config.copy(buttons = config.buttons.with(changed.copy(name = changed.name.trim()))))
                         }
                     },
-                    onDone = { editing = null },
                 )
                 if (config.buttons.any { it.id == button.id }) DeleteButton(button.name) {
                     editing = null
@@ -192,8 +206,7 @@ private fun SpareWidgets(onPick: (WidgetConfig) -> Unit) {
 
 /** Overview of the widget: its name and its buttons, to be opened or dragged around. */
 @Composable
-private fun Grid(config: WidgetConfig, onChange: (WidgetConfig) -> Unit, onEdit: (ButtonConfig) -> Unit, onClose: () -> Unit) {
-    Text(stringResource(R.string.widget_title), style = MaterialTheme.typography.headlineSmall)
+private fun Grid(config: WidgetConfig, onChange: (WidgetConfig) -> Unit, onEdit: (ButtonConfig) -> Unit) {
     OutlinedTextField(
         config.name, { onChange(config.copy(name = it.take(40))) }, Modifier.fillMaxWidth(),
         label = { Text(stringResource(R.string.widget_name)) },
@@ -203,5 +216,4 @@ private fun Grid(config: WidgetConfig, onChange: (WidgetConfig) -> Unit, onEdit:
     ReorderableGrid(
         config.buttons, onMove = { from, to -> onChange(config.copy(buttons = config.buttons.moved(from, to))) }, onEdit = onEdit,
     )
-    Button(onClose, Modifier.fillMaxWidth()) { Text(stringResource(R.string.done)) }
 }

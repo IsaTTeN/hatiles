@@ -70,7 +70,6 @@
     <string name="inverted">Invert the state</string>
     <string name="hold">Protect against accidental taps</string>
     <string name="hold_seconds">Hold for %1$.1f seconds</string>
-    <string name="done">Done</string>
     <string name="search">Search</string>
     <string name="entities_loading">Entities not loaded yet</string>
     <string name="service_toggle">Toggle</string>
@@ -172,4 +171,6 @@
     <string name="blink_title">Blink when it is…</string>
     <string name="blink_after">Only after this many minutes</string>
     <string name="blink_help">Empty, it blinks right away. The background of the icon blinks on the home screen, not in the car. Without real time, it can take 15 minutes or more to notice the change.</string>
+    <string name="button_title">Button</string>
+    <string name="back">Back</string>
 </resources>
