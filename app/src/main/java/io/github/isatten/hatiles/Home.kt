@@ -23,6 +23,7 @@ enum class Note(@param:StringRes val label: Int) {
     REJECTED(R.string.note_rejected),
     UNKNOWN_STATE(R.string.note_unknown_state),
     DOOR_OPEN(R.string.note_door_open),
+    CODE_REJECTED(R.string.note_code_rejected),
 }
 
 /** Reads states and runs actions, keeping [Store] and [notes] up to date. */
@@ -55,6 +56,17 @@ object Home {
             applyStates(client(data).states(data.watched).second)
         } catch (e: IOException) {
             markFailed(e)
+        }
+    }
+
+    /** What an alarm asks for, or null if it could not be read. */
+    suspend fun panel(entity: String): AlarmPanel? {
+        if (Store.data.value.authFailed) return null
+        return try {
+            client().panel(entity)
+        } catch (e: IOException) {
+            markFailed(e)
+            null
         }
     }
 
@@ -91,14 +103,15 @@ object Home {
         val command = wanted ?: resolveCommand(button, phaseOf(button, states, offline = false)) ?: return Note.UNKNOWN_STATE
         if (wouldHitTheFrame(button, command, states)) return Note.DOOR_OPEN
         return try {
-            client.call(base, domainOf(command.entity), command.service, command.entity)
+            client.call(base, domainOf(command.entity), command.service, command.entity, command.code)
             Note.SENT
         } catch (_: UnconfirmedException) {
             Note.UNCONFIRMED
         } catch (_: AuthException) {
             Note.AUTH
         } catch (_: IOException) {
-            Note.REJECTED
+            // Home Assistant does not tell a wrong code from any other refusal.
+            if (command.code != null) Note.CODE_REJECTED else Note.REJECTED
         }
     }
 }

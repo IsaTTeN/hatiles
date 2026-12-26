@@ -16,9 +16,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -66,7 +69,7 @@ class ConfirmActivity : ComponentActivity() {
             finish()
             return
         }
-        setContent { AppTheme { Confirm(button) { finish() } } }
+        setContent { AppTheme { if (button.alarm) AlarmWindow(button, ::finish) else Confirm(button, ::finish) } }
     }
 
     companion object {
@@ -136,7 +139,7 @@ private fun Confirm(button: ButtonConfig, close: () -> Unit) {
 
     OverlayCard(close) {
         Text(button.name, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
-        if (ready) labelOf(button.icon, phase)?.let {
+        if (ready) labelOf(button, phase)?.let {
             Text(stringResource(it), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
 
@@ -182,9 +185,9 @@ private fun Confirm(button: ButtonConfig, close: () -> Unit) {
 
 /** Card on a black background; tapping outside closes it. */
 @Composable
-private fun OverlayCard(close: () -> Unit, content: @Composable () -> Unit) {
+fun OverlayCard(close: () -> Unit, scroll: Boolean = false, content: @Composable () -> Unit) {
     Box(
-        Modifier.fillMaxSize().background(Color.Black).pointerInput(Unit) { detectTapGestures { close() } },
+        Modifier.fillMaxSize().background(Color.Black).pointerInput(Unit) { detectTapGestures { close() } }.safeDrawingPadding(),
         Alignment.Center,
     ) {
         Surface(
@@ -193,14 +196,15 @@ private fun OverlayCard(close: () -> Unit, content: @Composable () -> Unit) {
             shape = RoundedCornerShape(32.dp),
         ) {
             Column(
-                Modifier.padding(horizontal = 20.dp, vertical = 24.dp), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally,
+                (if (scroll) Modifier.verticalScroll(rememberScrollState()) else Modifier).padding(horizontal = 20.dp, vertical = 24.dp),
+                Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally,
             ) { content() }
         }
     }
 }
 
 /** Width of each side of a lock: both fit in the narrowest phones. */
-private val SIDE = 120.dp
+val SIDE = 120.dp
 
 @Composable
 private fun choiceLabel(button: ButtonConfig, side: Phase, command: Command): String = when {
@@ -217,9 +221,9 @@ private fun choiceLabel(button: ButtonConfig, side: Phase, command: Command): St
     else -> stringResource(R.string.service_open)
 }
 
-/** One of the things that can be asked of a lock: its picture, its name and how to press it. */
+/** One of the things that can be asked of a lock or an alarm: its picture, its name and how to press it. */
 @Composable
-private fun LockSide(name: String, how: String, picture: @Composable () -> Unit) {
+fun LockSide(name: String, how: String, picture: @Composable () -> Unit) {
     Column(Modifier.width(SIDE), Arrangement.spacedBy(4.dp), Alignment.CenterHorizontally) {
         picture()
         Text(name, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)

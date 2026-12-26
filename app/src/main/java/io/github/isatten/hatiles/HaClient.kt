@@ -59,12 +59,25 @@ class HaClient(private val bases: List<String>, private val token: String) {
         }
     }.second
 
+    /** Asks an alarm how it works. */
+    suspend fun panel(id: String): AlarmPanel = firstReachable { base ->
+        val attributes = Json.parseToJsonElement(get(base, "/api/states/$id").second).jsonObject["attributes"] as? JsonObject
+        fun value(name: String) = (attributes?.get(name) as? JsonPrimitive)?.contentOrNull
+        val code = value("code_format")?.let { if (it == "number") CodeKind.NUMBER else CodeKind.TEXT }
+        // Home Assistant takes a code for needed unless told otherwise.
+        AlarmPanel(code, value("code_arm_required") != "false", value("supported_features")?.toIntOrNull() ?: 0)
+    }.second
+
     /**
      * Calls a service exactly once. It is never retried or sent to another URL: repeating a
      * toggle would undo it.
      */
-    suspend fun call(base: String, domain: String, service: String, entity: String): Unit = withContext(Dispatchers.IO) {
-        val body = buildJsonObject { put("entity_id", entity) }.toString().toRequestBody("application/json".toMediaType())
+    suspend fun call(base: String, domain: String, service: String, entity: String, code: String? = null): Unit = withContext(Dispatchers.IO) {
+        val json = buildJsonObject {
+            put("entity_id", entity)
+            if (code != null) put("code", code)
+        }
+        val body = json.toString().toRequestBody("application/json".toMediaType())
         val request = request(base, "/api/services/$domain/$service").post(body).build()
         val response = try {
             ACTION_HTTP.newCall(request).execute()

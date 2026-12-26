@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -165,7 +166,7 @@ private fun WidgetEditor(initial: WidgetConfig, onChange: (WidgetConfig) -> Unit
                         }
                     },
                 )
-                if (config.buttons.any { it.id == button.id }) DeleteButton(button.name) {
+                if (config.buttons.any { it.id == button.id }) DeleteButton(R.string.delete, stringResource(R.string.delete_confirm, button.name)) {
                     editing = null
                     set(config.copy(buttons = config.buttons.filter { it.id != button.id }))
                 }
@@ -174,17 +175,17 @@ private fun WidgetEditor(initial: WidgetConfig, onChange: (WidgetConfig) -> Unit
     }
 }
 
-/** Deletes the button being edited, after asking. */
+/** Deletes something, after asking. */
 @Composable
-private fun DeleteButton(name: String, onDelete: () -> Unit) {
+fun DeleteButton(@StringRes label: Int, question: String, onDelete: () -> Unit) {
     var asking by remember { mutableStateOf(false) }
-    val delete = @Composable { Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error) }
+    val delete = @Composable { Text(stringResource(label), color = MaterialTheme.colorScheme.error) }
     TextButton({ asking = true }) { delete() }
     if (asking) AlertDialog(
         onDismissRequest = { asking = false },
-        confirmButton = { TextButton(onDelete) { delete() } },
+        confirmButton = { TextButton({ asking = false; onDelete() }) { delete() } },
         dismissButton = { TextButton({ asking = false }) { Text(stringResource(R.string.cancel)) } },
-        text = { Text(stringResource(R.string.delete_confirm, name)) },
+        text = { Text(question) },
     )
 }
 
@@ -216,4 +217,6 @@ private fun Grid(config: WidgetConfig, onChange: (WidgetConfig) -> Unit, onEdit:
     ReorderableGrid(
         config.buttons, onMove = { from, to -> onChange(config.copy(buttons = config.buttons.moved(from, to))) }, onEdit = onEdit,
     )
+    // Only the launcher can take the widget itself away, and the question says how.
+    if (config != WidgetConfig()) DeleteButton(R.string.empty_widget, stringResource(R.string.empty_widget_confirm)) { onChange(WidgetConfig()) }
 }

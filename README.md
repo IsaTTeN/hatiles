@@ -28,6 +28,8 @@ shows the real state of what it controls, and pressing it acts on it.
 - 🔐 **Made for smart locks.** Locked, closed but unlocked, and open are three different states, the
   last one from an optional door sensor. Open the door or unlock it by holding; lock it with a tap,
   which is refused while the door is open.
+- 🚨 **Alarms.** Arm with a tap; disarm by holding, with the code of the panel or with your fingerprint
+  or PIN. The code is never saved.
 - 🔔 **Blinking icons.** Choose the states that deserve attention and, if you want, for how many
   minutes: a garage left open, a door nobody locked.
 - 🚗 **Android Auto.** Your buttons on the car screen, with a single tap. Each one can be on the phone,
@@ -43,7 +45,7 @@ shows the real state of what it controls, and pressing it acts on it.
 ## 🖼️ Icons
 
 <p align="center">
-  <img src="docs/icons.png" alt="The thirteen built-in icons, closed or off and open or on">
+  <img src="docs/icons.png" alt="The sixteen built-in icons, closed or off and open or on">
 </p>
 
 ## 🚀 Getting started
@@ -73,7 +75,7 @@ your own is enough. To try it without a car, use the
 [Desktop Head Unit](https://developer.android.com/training/cars/testing/dhu).
 
 Buttons act there with a single tap, without holding. A smart lock locks, unless you set its button
-to open the door. Each button can be shown on the phone, in the car or in both.
+to open the door, and an alarm only shows its state. Each button can be shown on the phone, in the car or in both.
 
 No app can open by itself in Android Auto, but HAtiles can show a **notice when you arrive**, and
 tapping it opens your buttons. It does not use your location: choose a person or a helper of Home
@@ -115,7 +117,7 @@ mode: queued
 ```
 
 The APK is left in `app/build/outputs/apk/debug/`. The tests draw the real widget and leave the
-pictures in `app/build/widget-*.png`.
+pictures in `app/build/`.
 
 | File | What is in it |
 | --- | --- |
@@ -127,6 +129,7 @@ pictures in `app/build/widget-*.png`.
 | `ButtonsWidget`, `WidgetColors` | The widget (Glance) |
 | `ConfirmActivity`, `Circles` | The window with the ring |
 | `MainActivity`, `WidgetConfigActivity`, `ButtonEditor`… | Settings (Compose) |
+| `Alarm`, `AlarmWindow`, `PhoneLock` | Alarms, their window and the fingerprint or PIN |
 | `Images`, `PicturePicker` | Uploaded images and the choice of picture for each state |
 | `Backup` | Saving and restoring the settings |
 | `CarService` | Android Auto |

@@ -139,4 +139,12 @@ class WidgetEditorTest {
         compose.onAllNodesWithText("Delete").onLast().performClick()
         assertEquals("ACDE", order())
     }
+
+    @Test fun emptyingTheWidgetAsksFirst() {
+        compose.onNodeWithText("Empty widget").performScrollTo().performClick()
+        assertEquals(5, saved().buttons.size)
+        compose.onAllNodesWithText("Empty widget").onLast().performClick()
+        assertEquals(WidgetConfig(), saved())
+        compose.onNodeWithText("Empty widget").assertDoesNotExist()
+    }
 }

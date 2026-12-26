@@ -3,6 +3,14 @@
 Versions marked with 📦 can be downloaded from the
 [releases](https://github.com/IsaTTeN/hatiles/releases); the others are steps between them.
 
+## 0.12.0 (2026-12-26)
+
+- Added: alarms. Arm them with a tap in the ways you choose, and disarm them by holding or with the
+  code of the panel. Disarming can also ask for your fingerprint or PIN.
+- Added: three alarm icons: shield, keypad and siren.
+- Added: a button to empty a widget, and another to delete one of a backup that is not placed yet.
+- Changed: the connection settings tell when there are changes to save.
+
 ## 0.11.0 (2026-12-26)
 
 - Added: choose for each button whether it appears on the phone, in Android Auto or in both.

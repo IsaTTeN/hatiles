@@ -58,7 +58,9 @@ private fun <T> Screen.follow(shown: (AppData, Map<String, Note>) -> T) {
 /** Grid of buttons from [offset] on; cars limit how many fit, so the rest go behind "More". */
 class CarGridScreen(carContext: CarContext, private val offset: Int) : Screen(carContext) {
     init {
-        follow { data, notes -> data.carButtons.map { Triple(it, phaseOf(it, data.states, data.offline), notes[it.id]) } }
+        follow { data, notes -> data.carButtons.map { button ->
+            phaseOf(button, data.states, data.offline).let { listOf(button, it, labelOf(button, it, data.states), notes[button.id]) }
+        } }
     }
 
     // The replacement of setTitle and setHeaderAction would leave out cars below API level 7.
@@ -96,17 +98,20 @@ class CarGridScreen(carContext: CarContext, private val offset: Int) : Screen(ca
 
     private fun item(button: ButtonConfig, data: AppData): GridItem {
         val phase = phaseOf(button, data.states, data.offline)
-        val text = Home.notes.value[button.id]?.label ?: labelOf(button.icon, phase)
+        val text = Home.notes.value[button.id]?.label ?: labelOf(button, phase, data.states)
         return GridItem.Builder()
             .setTitle(button.name)
             .apply { if (text != null) setText(carContext.getString(text)) }
             .setImage(image(button, phase), GridItem.IMAGE_TYPE_LARGE)
-            .setOnClickListener {
-                // One tap, even for buttons that are protected on the phone. A bounce on the car
-                // screen must not undo it, so taps are ignored until the last one is over.
-                val note = Home.notes.value[button.id]
-                if (note != Note.SENDING && note != Note.SENT) Home.press(carContext.applicationContext, button)
-            }
+            // An alarm only shows its state: a tap must not disarm it, and a code is not for typing at the wheel.
+            .apply { if (!button.alarm) setOnClickListener { press(button) } }
             .build()
+    }
+
+    private fun press(button: ButtonConfig) {
+        // One tap, even for buttons that are protected on the phone. A bounce on the car
+        // screen must not undo it, so taps are ignored until the last one is over.
+        val note = Home.notes.value[button.id]
+        if (note != Note.SENDING && note != Note.SENT) Home.press(carContext.applicationContext, button)
     }
 }

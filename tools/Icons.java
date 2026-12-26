@@ -267,6 +267,104 @@ public class Icons {
         }
     }
 
+    // --- Alarms ----------------------------------------------------------
+
+    /** What an alarm is doing: the four drawings of each alarm icon. */
+    enum Alarm {
+        ARMED("#4BE39A", "#00804A"), DISARMED("#B4C2CC", "#5F7480"), CHANGING("#FFD65C", "#F08A00"), TRIGGERED("#FF8A7A", "#C21F1F");
+        final String light, dark;
+        Alarm(String light, String dark) { this.light = light; this.dark = dark; }
+    }
+    static void shieldBody(String light, String dark) {
+        fill("M48,5L84,17.5V44c0,23 -14.5,38 -36,47.5C26.5,82 12,67 12,44V17.5z", down(5, 91, "#FFFFFF", "#C3CFD8"));
+        fill("M48,11.5L78,22V44c0,19.5 -12,32.5 -30,41C30,76.5 18,63.5 18,44V22z", down(11, 85, light, dark));
+        fill("M48,11.5V85C30,76.5 18,63.5 18,44V22z", "#26FFFFFF");
+    }
+    /** White sign of a state, around (x, y) and `k` times its size in the shield. */
+    static void sign(Alarm state, double x, double y, double k) {
+        String white = "#FFFFFF";
+        switch (state) {
+            case ARMED, DISARMED -> {
+                String side = "M" + n(x - 8 * k) + "," + n(y - 2 * k) + "v" + n(-6 * k) + "a" + n(8 * k) + "," + n(8 * k) + " 0 0 1 ";
+                line(side + (state == Alarm.ARMED ? n(16 * k) + ",0v" + n(6 * k) : n(15 * k) + "," + n(-3.6 * k)), white, 4 * k);
+                fill(rect(x - 13 * k, y - 2 * k, 26 * k, 20 * k, 4 * k), white);
+                fill(circle(x, y + 8 * k, 3.2 * k), state.dark);
+            }
+            case CHANGING -> {
+                line(circle(x, y, 14 * k), white, 4 * k);
+                line("M" + n(x) + "," + n(y - 8 * k) + "v" + n(8 * k) + "l" + n(5.5 * k) + "," + n(4 * k), white, 4 * k);
+            }
+            case TRIGGERED -> {
+                line("M" + n(x) + "," + n(y - 16 * k) + "v" + n(19 * k), white, 7 * k);
+                fill(circle(x, y + 14 * k, 4.4 * k), white);
+            }
+        }
+    }
+    static void shield(Alarm state) { shieldBody(state.light, state.dark); sign(state, 48, 45, 1); }
+
+    /** Keypad on the wall, with its screen in the colour of the state. */
+    static void panel(Alarm state) {
+        fill(rect(13, 8, 70, 83, 9), "#33000000");
+        fill(rect(13, 5, 70, 83, 9), down(5, 88, "#FFFFFF", "#C9D4DC"));
+        fill(rect(19, 11, 58, 32, 5), down(11, 43, state.light, state.dark));
+        fill("M24,11h20l-14,32h-6a5,5 0 0 1 -5,-5v-22a5,5 0 0 1 5,-5z", "#26FFFFFF");
+        sign(state, 48, state == Alarm.ARMED || state == Alarm.DISARMED ? 25 : 27, state == Alarm.CHANGING ? 0.75 : 0.7);
+        for (int k = 0; k < 9; k++) fill(rect(21 + k % 3 * 19, 48 + k / 3 * 12.5, 16, 9.5, 3), down(48, 82, "#6B7F8C", "#455A64"));
+    }
+
+    /** Beacon: dark while there is nothing to tell, and lit with rays when it goes off. */
+    static void siren(Alarm state) {
+        boolean on = state == Alarm.TRIGGERED;
+        if (on) {
+            fill(circle(48, 48, 46), "#40FF5252");
+            for (int a = -165; a < 0; a += 30) {
+                double r = Math.toRadians(a), c = Math.cos(r), s = Math.sin(r);
+                line("M" + n(48 + 34 * c) + "," + n(48 + 34 * s) + "L" + n(48 + 43 * c) + "," + n(48 + 43 * s), "#FFE082", 4.5);
+            }
+        }
+        fill("M23,72V47a25,25 0 0 1 50,0V72z", down(22, 72, state.light, state.dark));
+        fill("M30,66V47a18,18 0 0 1 11,-16.600a2.4,2.4 0 0 1 2,4.3a13.4,13.4 0 0 0 -8,12.300v19a2.5,2.5 0 0 1 -5,0z", "#80FFFFFF");
+        fill("M42,72V54a6,6 0 0 1 12,0v18z", on ? "#FFF3C4" : "#55FFFFFF");
+        fill(rect(13, 70, 70, 18, 5), down(70, 88, "#546E7A", "#263238"));
+        fill(circle(48, 79, 3.4), state.light);
+    }
+
+    /** One of the ways to arm, for the window that asks for it. */
+    static void mode(String name) {
+        icon("ic_arm_" + name);
+        shieldBody("#6CCBFF", "#0B6CB0");
+        String white = "#FFFFFF", blue = "#0B6CB0";
+        switch (name) {
+            case "home" -> {
+                fill("M48,24L69,43.500h-6V62a2,2 0 0 1 -2,2H35a2,2 0 0 1 -2,-2V43.500h-6z", white);
+                fill(rect(43, 49, 10, 15, 1), blue);
+            }
+            case "away" -> {
+                line("M46,29H33V63H46", white, 5);
+                line("M43,46H66M57,37l9,9l-9,9", white, 5);
+            }
+            case "night" -> {
+                fill("M52,25a21,21 0 1 0 15,31a17,17 0 0 1 -15,-31z", white);
+                fill(circle(62, 33, 2.6), white);
+            }
+            case "vacation" -> {
+                line("M41,34v-5a3,3 0 0 1 3,-3h8a3,3 0 0 1 3,3v5", white, 4);
+                fill(rect(28, 34, 40, 29, 5), white);
+                fill(rect(35, 34, 3, 29, 0), blue);
+                fill(rect(58, 34, 3, 29, 0), blue);
+            }
+            case "custom" -> {
+                for (int k = 0; k < 3; k++) {
+                    double y = 33 + k * 12, x = new double[]{56, 40, 52}[k];
+                    line("M31,"  + n(y) + "H65", white, 4);
+                    fill(circle(x, y, 5.5), white);
+                    fill(circle(x, y, 2.4), blue);
+                }
+            }
+            default -> throw new IllegalArgumentException(name);
+        }
+    }
+
     static void draw() {
         icon("ic_logo"); logo();
         icon("ic_logo_mono"); silhouette();
@@ -295,6 +393,14 @@ public class Icons {
         icon("ic_smartlock_open"); smartLock(false);
         icon("ic_padlock_closed"); padlock(true);
         icon("ic_padlock_open"); padlock(false);
+        String[] ends = {"closed", "open", "moving", "triggered"};
+        for (Alarm state : Alarm.values()) {
+            String end = ends[state.ordinal()];
+            icon("ic_shield_" + end); shield(state);
+            icon("ic_alarm_panel_" + end); panel(state);
+            icon("ic_siren_" + end); siren(state);
+        }
+        for (String name : new String[]{"home", "away", "night", "vacation", "custom"}) mode(name);
         icon("ic_light_closed"); bulb(false);
         icon("ic_light_open"); bulb(true);
         icon("ic_switch_closed"); toggle(false);
@@ -422,6 +528,7 @@ public class Icons {
         String[][] names = {
             {"garage", "Garage door"}, {"garage_modern", "Modern garage"}, {"gate", "Swing garage"}, {"gate_modern", "Modern swing garage"},
             {"gate_single", "Single-leaf garage"}, {"door", "Door"}, {"door_wood", "Wooden door"}, {"smartlock", "Smart lock"}, {"padlock", "Padlock"},
+            {"shield", "Alarm"}, {"alarm_panel", "Alarm keypad"}, {"siren", "Siren"},
             {"light", "Light"}, {"switch", "Switch"}, {"computer", "Computer"}, {"tv", "Television"}};
         StringBuilder b = new StringBuilder();
         for (int i = 0; i < names.length; i++) {

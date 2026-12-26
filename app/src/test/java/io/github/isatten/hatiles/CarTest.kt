@@ -153,4 +153,9 @@ class CarTest {
         show(garage.copy(car = false), light)
         assertEquals(listOf("Light"), grid().map { it.title.toString() })
     }
+
+    @Test fun alarmOnlyShowsItsState() {
+        show(ButtonConfig("a", "Alarm", IconKind.SHIELD, "alarm_control_panel.home"))
+        assertEquals(null, grid()[0].onClickDelegate)
+    }
 }

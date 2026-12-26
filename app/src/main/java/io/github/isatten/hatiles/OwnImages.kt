@@ -59,7 +59,7 @@ fun OwnImages(button: ButtonConfig, onChange: (ButtonConfig) -> Unit) {
             OutlinedCard({ forOpen = open; choosing = true }, Modifier.weight(1f)) {
                 Column(Modifier.fillMaxWidth().padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     ButtonImage(button, phase, null, Modifier.size(64.dp))
-                    Text(stringResource(labelOf(button.icon, phase)!!))
+                    Text(stringResource(labelOf(button, phase)!!))
                     Text(
                         stringResource(R.string.change_image), Modifier.padding(top = 12.dp, bottom = 8.dp),
                         color = MaterialTheme.colorScheme.primary,
@@ -70,7 +70,7 @@ fun OwnImages(button: ButtonConfig, onChange: (ButtonConfig) -> Unit) {
         }
     }
     if (choosing) PicturePicker(
-        stringResource(labelOf(button.icon, if (forOpen) Phase.OPEN else Phase.CLOSED)!!), forOpen,
+        stringResource(labelOf(button, if (forOpen) Phase.OPEN else Phase.CLOSED)!!), forOpen,
         builtInOf(if (forOpen) button.openImage else button.closedImage),
         onDismiss = { choosing = false },
         onUpload = { choosing = false; picker.launch("image/*") },

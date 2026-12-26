@@ -1,7 +1,9 @@
 package io.github.isatten.hatiles
 
 import android.view.HapticFeedbackConstants
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
@@ -30,6 +32,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import kotlinx.coroutines.launch
 
@@ -75,20 +78,26 @@ fun HoldCircle(button: ButtonConfig, phase: Phase, size: Dp, description: String
             }
         })
     }
-    CircleFrame(button, phase, size, description, state, if (state == Circle.DONE) 1f else progress, hold)
+    CircleFrame(size, state, if (state == Circle.DONE) 1f else progress, hold) { ButtonImage(button, phase, description, it) }
 }
 
 /** The same picture and ring for what needs no protection: a single tap. */
 @Composable
-fun TapCircle(button: ButtonConfig, phase: Phase, size: Dp, description: String, state: Circle, onTap: () -> Unit) {
+fun TapCircle(button: ButtonConfig, phase: Phase, size: Dp, description: String, state: Circle, onTap: () -> Unit) =
+    TapFrame(size, state, onTap) { ButtonImage(button, phase, description, it) }
+
+@Composable
+fun TapCircle(@DrawableRes picture: Int, size: Dp, description: String, state: Circle, onTap: () -> Unit) =
+    TapFrame(size, state, onTap) { Image(painterResource(picture), description, it) }
+
+@Composable
+private fun TapFrame(size: Dp, state: Circle, onTap: () -> Unit, picture: @Composable (Modifier) -> Unit) {
     val tap = Modifier.clip(CircleShape).clickable(state == Circle.READY, onClick = onTap)
-    CircleFrame(button, phase, size, description, state, if (state == Circle.DONE) 1f else 0f, tap)
+    CircleFrame(size, state, if (state == Circle.DONE) 1f else 0f, tap, picture)
 }
 
 @Composable
-private fun CircleFrame(
-    button: ButtonConfig, phase: Phase, size: Dp, description: String, state: Circle, filled: Float, modifier: Modifier,
-) {
+private fun CircleFrame(size: Dp, state: Circle, filled: Float, modifier: Modifier, picture: @Composable (Modifier) -> Unit) {
     val track = MaterialTheme.colorScheme.surfaceVariant
     val color = if (state == Circle.DONE) SUCCESS else MaterialTheme.colorScheme.primary
     Box(modifier.size(size).alpha(if (state == Circle.DISABLED) 0.4f else 1f), Alignment.Center) {
@@ -100,7 +109,7 @@ private fun CircleFrame(
             drawArc(track, 0f, 360f, false, corner, area, style = Stroke(width))
             if (filled > 0f) drawArc(color, -90f, 360f * filled, false, corner, area, style = Stroke(width, cap = StrokeCap.Round))
         }
-        ButtonImage(button, phase, description, Modifier.size(size * PICTURE))
+        picture(Modifier.size(size * PICTURE))
         if (state == Circle.BUSY) CircularProgressIndicator(Modifier.size(size * SPINNER))
     }
 }

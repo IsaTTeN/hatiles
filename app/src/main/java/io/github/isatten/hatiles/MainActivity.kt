@@ -181,6 +181,10 @@ private fun ConnectionCard() {
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
         )
         Text(stringResource(R.string.local_url_warning), style = MaterialTheme.typography.bodySmall)
+        val stored by Store.data.collectAsState()
+        if (local != stored.localUrl || external != stored.externalUrl || token.isNotEmpty()) {
+            Text(stringResource(R.string.unsaved), color = MaterialTheme.colorScheme.error)
+        }
         Button(::save, enabled = !busy) { Text(stringResource(R.string.save_and_test)) }
         message?.let { Text(it) }
     }
@@ -238,6 +242,7 @@ private fun WaitingWidget(widget: WidgetConfig) {
                 Store.update { it.copy(spare = listOf(widget) + (it.spare - widget)) }
                 requestWidget(context)
             }) { Text(stringResource(R.string.place)) }
+            DeleteButton(R.string.delete, stringResource(R.string.delete_spare)) { Store.update { it.copy(spare = it.spare - widget) } }
         }
     }
 }

@@ -4,9 +4,12 @@ import android.app.LocaleManager
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -56,5 +59,23 @@ class MainTest {
         compose.activityRule.scenario.recreate()
         compose.onNodeWithText("http://restored:8123").assertIsDisplayed()
         Store.update { AppData() }
+    }
+
+    @Test fun waitingWidgetCanBeDeletedAfterAsking() {
+        val button = ButtonConfig("a", "Garage", IconKind.GARAGE, "cover.a")
+        Store.update { AppData(spare = listOf(WidgetConfig(listOf(button), "Main screen"))) }
+        compose.onNodeWithText("Delete").performClick()
+        compose.waitForIdle()
+        assertEquals(1, Store.data.value.spare.size)
+        compose.onAllNodesWithText("Delete").onLast().performClick()
+        compose.waitForIdle()
+        assertEquals(0, Store.data.value.spare.size)
+        Store.update { AppData() }
+    }
+
+    @Test fun connectionTellsWhatIsNotSaved() {
+        compose.onNodeWithText("Changes not saved yet").assertDoesNotExist()
+        compose.onNodeWithText("External URL (optional)").performTextInput("https://example.org")
+        compose.onNodeWithText("Changes not saved yet").assertIsDisplayed()
     }
 }

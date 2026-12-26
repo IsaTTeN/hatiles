@@ -26,6 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -48,7 +49,8 @@ fun ButtonEditor(button: ButtonConfig, entities: List<Entity>?, onChange: (Butto
 
     IconPicker(button, onChange)
     OwnImages(button, onChange)
-    if (button.doorLock) DoorLockActions(button, entities, onChange) { picking = it }
+    if (button.alarm) AlarmActions(button, entities, onChange) { picking = it }
+    else if (button.doorLock) DoorLockActions(button, entities, onChange) { picking = it }
     else if (button.icon.family == Family.LOCK || isLock(button.entity)) LockActions(button, entities, onChange) { picking = it }
     else SingleAction(button, onChange) { picking = it }
     OutlinedTextField(
@@ -56,7 +58,7 @@ fun ButtonEditor(button: ButtonConfig, entities: List<Entity>?, onChange: (Butto
         label = { Text(stringResource(R.string.name)) }, singleLine = true,
     )
     // A door lock already tells its state, unless it is made of other things.
-    if (button.entity.isNotEmpty() && (!button.doorLock || button.lockEntity == null || button.stateEntity != null)) {
+    if (button.entity.isNotEmpty() && !button.alarm && (!button.doorLock || button.lockEntity == null || button.stateEntity != null)) {
         StateSource(button, onChange) { picking = Role.STATE }
     }
     BlinkOptions(button, onChange)
@@ -111,6 +113,30 @@ private fun SingleAction(button: ButtonConfig, onChange: (ButtonConfig) -> Unit,
     val services = servicesOf(button.entity)
     if (services.size > 1) Text(stringResource(R.string.action), style = MaterialTheme.typography.titleMedium)
     ServiceChips(services, openCommand(button)?.service) { onChange(button.copy(service = it)) }
+}
+
+/** An alarm: the ways to arm it that its window offers, and how disarming is protected. */
+@Composable
+private fun AlarmActions(button: ButtonConfig, entities: List<Entity>?, onChange: (ButtonConfig) -> Unit, onPick: (Role) -> Unit) {
+    EntityField(stringResource(R.string.action_entity), button.entity) { onPick(Role.OPENS) }
+    val modes = ArmMode.entries.filter { mode -> entities?.find { it.id == button.entity }?.let { it.features and mode.feature != 0 } ?: true }
+    val offered = armModesOf(button, modes.sumOf { it.feature })
+    if (modes.size > 1) {
+        Text(stringResource(R.string.arm_modes), style = MaterialTheme.typography.titleMedium)
+        Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
+            modes.forEach { mode ->
+                val chosen = mode in offered
+                // One has to be left: there would be nothing to arm with.
+                FilterChip(
+                    chosen, { onChange(button.copy(armModes = (if (chosen) offered - mode else offered + mode).toSet())) },
+                    { Text(stringResource(mode.action)) }, enabled = !chosen || offered.size > 1,
+                )
+            }
+        }
+    }
+    Text(stringResource(R.string.alarm_help), style = MaterialTheme.typography.bodySmall)
+    Toggle(stringResource(R.string.auth), button.auth) { onChange(button.copy(auth = it)) }
+    if (button.auth && !PhoneLock.isSet(LocalContext.current)) Text(stringResource(R.string.auth_missing), color = MaterialTheme.colorScheme.error)
 }
 
 /** A lock opens and closes with separate actions, which may even belong to different entities. */
@@ -194,7 +220,7 @@ private fun BlinkOptions(button: ButtonConfig, onChange: (ButtonConfig) -> Unit)
             val chosen = phase in button.blinkWhen
             FilterChip(
                 chosen, { onChange(button.copy(blinkWhen = if (chosen) button.blinkWhen - phase else button.blinkWhen + phase)) },
-                { Text(stringResource(labelOf(button.icon, phase)!!)) },
+                { Text(stringResource(labelOf(button, phase)!!)) },
             )
         }
     }
@@ -210,9 +236,14 @@ private fun BlinkOptions(button: ButtonConfig, onChange: (ButtonConfig) -> Unit)
 
 @Composable
 private fun HoldOptions(button: ButtonConfig, onChange: (ButtonConfig) -> Unit) {
-    val label = if (button.twoWay || button.doorLock) R.string.hold_lock else R.string.hold
+    val label = when {
+        button.alarm -> R.string.hold_alarm
+        button.twoWay || button.doorLock -> R.string.hold_lock
+        else -> R.string.hold
+    }
     Toggle(stringResource(label), button.hold) { onChange(button.copy(hold = it)) }
     if (button.twoWay) Text(stringResource(R.string.hold_lock_help), style = MaterialTheme.typography.bodySmall)
+    if (button.alarm) Text(stringResource(R.string.hold_alarm_help), style = MaterialTheme.typography.bodySmall)
     if (button.doorLock) Text(stringResource(R.string.hold_door_help), style = MaterialTheme.typography.bodySmall)
     if (button.hold) {
         // In steps of half a second.
@@ -233,7 +264,7 @@ private fun RolePicker(role: Role, button: ButtonConfig, entities: List<Entity>?
     val candidates = when (role) {
         Role.STATE -> entities
         Role.DOOR -> entities?.filter { domainOf(it.id) in DOOR_SENSORS }
-        else -> entities?.filter { servicesOf(it.id).isNotEmpty() }
+        else -> entities?.filter { servicesOf(it.id).isNotEmpty() || (role == Role.OPENS && isAlarm(it.id)) }
     }
     EntityPicker(candidates, none, onDismiss) { entity ->
         onPick(
@@ -242,11 +273,15 @@ private fun RolePicker(role: Role, button: ButtonConfig, entities: List<Entity>?
                 Role.DOOR -> button.copy(doorEntity = entity?.id, doorInverted = false)
                 Role.CLOSES -> button.copy(closeEntity = entity?.id, closeService = null)
                 Role.OPENS -> if (entity == null) button
-                else button.copy(entity = entity.id, service = defaultFor(button, entity), name = button.name.ifBlank { entity.name.take(40) })
+                else button.copy(entity = entity.id, icon = iconFor(button, entity), service = defaultFor(button, entity), name = button.name.ifBlank { entity.name.take(40) })
             },
         )
     }
 }
+
+/** A new button for an alarm gets its icon, unless another one of alarms was chosen. */
+private fun iconFor(button: ButtonConfig, entity: Entity) =
+    if (button.entity.isEmpty() && isAlarm(entity.id) && button.icon.family != Family.ALARM) IconKind.SHIELD else button.icon
 
 /** A door lock that can not pull the latch must not offer to open the door. */
 private fun defaultFor(button: ButtonConfig, entity: Entity) =

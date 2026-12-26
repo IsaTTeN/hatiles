@@ -4,7 +4,7 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 
 /** What the thing behind an icon is; decides wording, colours and the default action. */
-enum class Family { BARRIER, LOCK, POWER }
+enum class Family { BARRIER, LOCK, ALARM, POWER }
 
 /** The built-in icons, drawn by `tools/Icons.java`. Their names are stored: do not rename them. */
 enum class IconKind(
@@ -14,6 +14,7 @@ enum class IconKind(
     @param:DrawableRes val open: Int,
     @param:DrawableRes val moving: Int = closed,
     @param:DrawableRes val unlocked: Int = open,
+    @param:DrawableRes val triggered: Int = open,
 ) {
     GARAGE(Family.BARRIER, R.string.icon_garage, R.drawable.ic_garage_closed, R.drawable.ic_garage_open, R.drawable.ic_garage_moving),
     GARAGE_MODERN(Family.BARRIER, R.string.icon_garage_modern, R.drawable.ic_garage_modern_closed, R.drawable.ic_garage_modern_open, R.drawable.ic_garage_modern_moving),
@@ -24,6 +25,18 @@ enum class IconKind(
     DOOR_WOOD(Family.BARRIER, R.string.icon_door_wood, R.drawable.ic_door_wood_closed, R.drawable.ic_door_wood_open, R.drawable.ic_door_wood_moving),
     SMART_LOCK(Family.LOCK, R.string.icon_smart_lock, R.drawable.ic_smartlock_closed, R.drawable.ic_door_open, unlocked = R.drawable.ic_smartlock_open),
     PADLOCK(Family.LOCK, R.string.icon_padlock, R.drawable.ic_padlock_closed, R.drawable.ic_padlock_open),
+    SHIELD(
+        Family.ALARM, R.string.icon_shield, R.drawable.ic_shield_closed, R.drawable.ic_shield_open, R.drawable.ic_shield_moving,
+        triggered = R.drawable.ic_shield_triggered,
+    ),
+    ALARM_PANEL(
+        Family.ALARM, R.string.icon_alarm_panel, R.drawable.ic_alarm_panel_closed, R.drawable.ic_alarm_panel_open, R.drawable.ic_alarm_panel_moving,
+        triggered = R.drawable.ic_alarm_panel_triggered,
+    ),
+    SIREN(
+        Family.ALARM, R.string.icon_siren, R.drawable.ic_siren_closed, R.drawable.ic_siren_open, R.drawable.ic_siren_moving,
+        triggered = R.drawable.ic_siren_triggered,
+    ),
     LIGHT(Family.POWER, R.string.icon_light, R.drawable.ic_light_closed, R.drawable.ic_light_open),
     SWITCH(Family.POWER, R.string.icon_switch, R.drawable.ic_switch_closed, R.drawable.ic_switch_open),
     COMPUTER(Family.POWER, R.string.icon_computer, R.drawable.ic_computer_closed, R.drawable.ic_computer_open),
@@ -35,6 +48,7 @@ fun drawableOf(icon: IconKind, phase: Phase): Int = when (phase) {
     Phase.OPEN -> icon.open
     Phase.UNLOCKED -> icon.unlocked
     Phase.CLOSED -> icon.closed
+    Phase.TRIGGERED -> icon.triggered
     else -> icon.moving
 }
 
@@ -77,22 +91,31 @@ fun forWindow(button: ButtonConfig): ButtonConfig = if (!button.doorLock) button
     openImage = button.openImage ?: button.closedImage?.takeIf { builtInOf(it)?.family == Family.BARRIER },
 )
 
+/** The state in words. Without [states], the ways to arm an alarm are not told apart. */
 @StringRes
-fun labelOf(icon: IconKind, phase: Phase): Int? = if (icon == IconKind.SMART_LOCK) doorLockLabel(phase) else when (phase) {
+fun labelOf(button: ButtonConfig, phase: Phase, states: Map<String, String> = emptyMap()): Int? = when {
+    button.alarm || button.icon.family == Family.ALARM -> alarmLabel(phase, button.watched?.let(states::get))
+    button.icon == IconKind.SMART_LOCK -> doorLockLabel(phase)
+    else -> plainLabel(button.icon.family, phase)
+}
+
+@StringRes
+private fun plainLabel(family: Family, phase: Phase): Int? = when (phase) {
     Phase.NONE -> null
     Phase.UNKNOWN -> R.string.state_unknown
-    Phase.OPEN, Phase.UNLOCKED -> when (icon.family) {
-        Family.BARRIER -> R.string.state_open
+    Phase.TRIGGERED -> R.string.alarm_triggered
+    Phase.OPEN, Phase.UNLOCKED -> when (family) {
+        Family.BARRIER, Family.ALARM -> R.string.state_open
         Family.LOCK -> R.string.state_unlocked
         Family.POWER -> R.string.power_on
     }
-    Phase.CLOSED -> when (icon.family) {
-        Family.BARRIER -> R.string.state_closed
+    Phase.CLOSED -> when (family) {
+        Family.BARRIER, Family.ALARM -> R.string.state_closed
         Family.LOCK -> R.string.state_locked
         Family.POWER -> R.string.power_off
     }
-    Phase.OPENING -> if (icon.family == Family.LOCK) R.string.state_unlocking else R.string.state_opening
-    Phase.CLOSING -> if (icon.family == Family.LOCK) R.string.state_locking else R.string.state_closing
+    Phase.OPENING -> if (family == Family.LOCK) R.string.state_unlocking else R.string.state_opening
+    Phase.CLOSING -> if (family == Family.LOCK) R.string.state_locking else R.string.state_closing
 }
 
 /** A door lock says what happens to the key and to the door, which are not the same. */
@@ -100,6 +123,7 @@ fun labelOf(icon: IconKind, phase: Phase): Int? = if (icon == IconKind.SMART_LOC
 private fun doorLockLabel(phase: Phase): Int? = when (phase) {
     Phase.NONE -> null
     Phase.UNKNOWN -> R.string.state_unknown
+    Phase.TRIGGERED -> R.string.alarm_triggered
     Phase.OPEN -> R.string.state_open
     Phase.UNLOCKED -> R.string.door_unlocked
     Phase.CLOSED -> R.string.door_locked

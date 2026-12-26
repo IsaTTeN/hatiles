@@ -7,8 +7,9 @@ const val MAX_BUTTONS = 9
 /**
  * NONE: the button has no state to show. UNKNOWN: it should have one, but we don't know it.
  * UNLOCKED is only for door locks: the key is off, but nobody gets in without pulling the latch.
+ * An alarm is CLOSED while it is armed, and TRIGGERED also while it waits to be disarmed on entry.
  */
-enum class Phase { OPEN, UNLOCKED, CLOSED, OPENING, CLOSING, UNKNOWN, NONE }
+enum class Phase { OPEN, UNLOCKED, CLOSED, OPENING, CLOSING, UNKNOWN, NONE, TRIGGERED }
 
 /** One button, as configured by the user. */
 @Serializable
@@ -42,18 +43,24 @@ data class ButtonConfig(
     /** States in which the icon blinks, once it has been [blinkAfter] minutes in them. */
     val blinkWhen: Set<Phase> = emptySet(),
     val blinkAfter: Int = 0,
+    /** For alarms: the ways to arm to choose from, and whether disarming asks for what unlocks the phone. */
+    val armModes: Set<ArmMode> = setOf(ArmMode.HOME, ArmMode.AWAY),
+    val auth: Boolean = false,
 ) {
     /** Whether it has all it needs to be stored and used. */
     val isComplete: Boolean get() = entity.isNotEmpty() && name.isNotBlank()
 
+    /** An alarm has a window of its own, which is the only way to act on it. */
+    val alarm: Boolean get() = isAlarm(entity)
     /** The lock of a door, where taking the key off and opening are different things. */
-    val doorLock: Boolean get() = icon == IconKind.SMART_LOCK
+    val doorLock: Boolean get() = icon == IconKind.SMART_LOCK && !alarm
     /** Opening and closing are different actions, each with its own picture in the overlay. */
-    val twoWay: Boolean get() = !doorLock && (isLock(entity) || (icon.family == Family.LOCK && closeEntity != null))
+    val twoWay: Boolean get() = !doorLock && !alarm && (isLock(entity) || (icon.family == Family.LOCK && closeEntity != null))
     /** Of the entities of a door lock, the one that is a lock. */
     val lockEntity: String? get() = listOfNotNull(entity, closeEntity).firstOrNull(::isLock)
     /** Entity whose state the icon shows; null if none can tell it. */
-    val watched: String? get() = stateEntity
+    val watched: String? get() = entity.takeIf { alarm }
+        ?: stateEntity
         ?: lockEntity.takeIf { doorLock }
         ?: listOfNotNull(entity, closeEntity.takeIf { twoWay }).firstOrNull { hasOwnState(icon, it) }
     /** Every entity that has to be read to know what to show. */
@@ -74,7 +81,7 @@ data class WidgetConfig(
 fun phaseOf(button: ButtonConfig, states: Map<String, String>, offline: Boolean): Phase {
     if (button.sources.isEmpty()) return Phase.NONE
     if (offline) return Phase.UNKNOWN
-    if (!button.doorLock) return read(states[button.watched], button.inverted)
+    if (!button.doorLock) return read(states[button.watched], button.inverted && !button.alarm)
     val door = doorOf(button, states)
     val key = keyOf(button, states)
     return when {
@@ -103,9 +110,11 @@ private fun read(state: String?, inverted: Boolean): Phase {
         // Media players tell what they are doing instead of being just on or off.
         "playing", "paused", "idle", "buffering" -> Phase.OPEN
         "standby" -> Phase.CLOSED
-        "opening", "unlocking" -> Phase.OPENING
-        "closing", "locking" -> Phase.CLOSING
-        else -> Phase.UNKNOWN
+        "disarmed" -> Phase.OPEN
+        "triggered", "pending" -> Phase.TRIGGERED
+        "opening", "unlocking", "disarming" -> Phase.OPENING
+        "closing", "locking", "arming" -> Phase.CLOSING
+        else -> if (state?.startsWith("armed") == true) Phase.CLOSED else Phase.UNKNOWN
     }
     if (!inverted) return phase
     return when (phase) {

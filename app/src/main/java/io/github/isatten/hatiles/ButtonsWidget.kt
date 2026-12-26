@@ -143,9 +143,10 @@ private fun Content(widgetId: Int, data: AppData, notes: Map<String, Note>, now:
         rows.forEach { row ->
             Row(GlanceModifier.fillMaxWidth().defaultWeight()) {
                 row.forEach { button ->
+                    val phase = phaseOf(button, data.states, data.offline)
                     Cell(
                         GlanceModifier.defaultWeight().fillMaxHeight(), widgetId, button,
-                        phaseOf(button, data.states, data.offline), notes[button.id],
+                        phase, labelOf(button, phase, data.states), notes[button.id],
                         blinkAt(button, data).let { it != null && it <= now }, cellWidth, cellHeight, ink, theme, scale, room,
                     )
                 }
@@ -185,17 +186,17 @@ private fun Footer(data: AppData, ink: Ink, scale: Float, room: Float) {
 
 @Composable
 private fun Cell(
-    modifier: GlanceModifier, widgetId: Int, button: ButtonConfig, phase: Phase, note: Note?, blink: Boolean, width: Dp, height: Dp,
+    modifier: GlanceModifier, widgetId: Int, button: ButtonConfig, phase: Phase, label: Int?, note: Note?, blink: Boolean, width: Dp, height: Dp,
     ink: Ink, theme: WidgetTheme, scale: Float, room: Float,
 ) {
     val context = LocalContext.current
-    val state = note?.label?.let(context::getString) ?: labelOf(button.icon, phase)?.let(context::getString)
+    val state = note?.label?.let(context::getString) ?: label?.let(context::getString)
     val showState = height >= 46.dp + 38.dp * room
     val tile = minOf(width - 8.dp, height - (if (showState) 38.dp else 22.dp) * room).coerceIn(28.dp, 104.dp)
     Column(modifier.clickable(actionOf(context, widgetId, button)), Alignment.Vertical.CenterVertically, Alignment.Horizontal.CenterHorizontally) {
         Box(
             GlanceModifier.size(tile).background(
-                ImageProvider(R.drawable.tile), colorFilter = ColorFilter.tint(tileOf(button.icon, phase, note).on(theme)),
+                ImageProvider(R.drawable.tile), colorFilter = ColorFilter.tint(tileOf(button, phase, note).on(theme)),
             ),
             Alignment.Center,
         ) {
@@ -234,18 +235,21 @@ private fun UnknownBadge() {
 private fun openApp(context: Context) = Intent(context, MainActivity::class.java)
     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
 
-/** Protected buttons open the overlay; the rest act right away. */
+/** Protected buttons and alarms open the overlay; the rest act right away. */
 private fun actionOf(context: Context, widgetId: Int, button: ButtonConfig): Action =
-    if (button.hold) actionStartActivity(ConfirmActivity.intent(context, widgetId, button.id))
+    if (button.hold || button.alarm) actionStartActivity(ConfirmActivity.intent(context, widgetId, button.id))
     else actionRunCallback<PressAction>(actionParametersOf(PressAction.WIDGET to widgetId, PressAction.BUTTON to button.id))
 
 /** Background of an icon: green is safe, orange deserves a look, blue is in between or on its way. */
-private fun tileOf(icon: IconKind, phase: Phase, note: Note?): WidgetColor = when {
+private fun tileOf(button: ButtonConfig, phase: Phase, note: Note?): WidgetColor = when {
     note == Note.SENDING || note == Note.SENT -> WidgetColor.TILE_BUSY
     note != null -> WidgetColor.TILE_ALERT
     phase == Phase.OPENING || phase == Phase.CLOSING || phase == Phase.UNLOCKED -> WidgetColor.TILE_BUSY
-    phase == Phase.OPEN -> if (icon.family == Family.POWER) WidgetColor.TILE_ON else WidgetColor.TILE_ALERT
-    phase == Phase.CLOSED && icon.family != Family.POWER -> WidgetColor.TILE_OK
+    phase == Phase.TRIGGERED -> WidgetColor.TILE_ALERT
+    // Being at home with the alarm off is nothing to worry about.
+    phase == Phase.OPEN && (button.alarm || button.icon.family == Family.ALARM) -> WidgetColor.TILE_NEUTRAL
+    phase == Phase.OPEN -> if (button.icon.family == Family.POWER) WidgetColor.TILE_ON else WidgetColor.TILE_ALERT
+    phase == Phase.CLOSED && (button.alarm || button.icon.family != Family.POWER) -> WidgetColor.TILE_OK
     else -> WidgetColor.TILE_NEUTRAL
 }
 

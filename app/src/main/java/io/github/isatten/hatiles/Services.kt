@@ -1,7 +1,7 @@
 package io.github.isatten.hatiles
 
-/** A call to a Home Assistant service on one entity. */
-data class Command(val entity: String, val service: String)
+/** A call to a Home Assistant service on one entity; [code] is the one typed for an alarm. */
+data class Command(val entity: String, val service: String, val code: String? = null)
 
 /** The part of an entity id before the dot, which tells what kind of thing it is. */
 fun domainOf(entity: String) = entity.substringBefore('.')
@@ -34,7 +34,7 @@ private val SERVICES = mapOf(
 /** Things that are run or pressed: their state is a date, not a position. */
 private val STATELESS = setOf("script", "scene", "button", "input_button")
 
-/** Services that can be chosen for an entity; empty if it can not be acted upon. */
+/** Services that can be chosen for an entity; empty if it can not be acted upon, or not with a simple press as an alarm. */
 fun servicesOf(entity: String): List<String> = SERVICES[domainOf(entity)].orEmpty()
 
 /**

@@ -15,7 +15,7 @@ You need your own Home Assistant server and a long-lived access token.
 
 WIDGETS YOUR WAY
 • Up to nine buttons per widget, and as many widgets as you want.
-• Icons for garages, doors, locks, padlocks, lights, switches, computer and television.
+• Icons for garages, doors, locks, padlocks, alarms, lights, switches, computer and television.
 • Use another icon or your own image for each state.
 • Light or dark background, adjustable transparency and three text sizes.
 • Drag the buttons to arrange them.
@@ -27,6 +27,10 @@ NO ACCIDENTAL TAPS
 MADE FOR SMART LOCKS
 • Tells apart locked, closed but unlocked, and open, with an optional door sensor.
 • Hold to open the door or unlock it; lock it with a tap.
+
+ALARMS
+• Arm with a tap; disarm by holding, with the code of the panel or with your fingerprint or PIN.
+• The code is never saved.
 
 ICONS THAT BLINK
 • Choose the states that deserve attention: a garage left open, a door nobody locked.
