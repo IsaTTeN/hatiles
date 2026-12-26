@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
@@ -57,7 +58,8 @@ class ConfirmActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        // The background is black in both themes, so the icons of the bars are always light.
+        SystemBarStyle.dark(android.graphics.Color.TRANSPARENT).let { enableEdgeToEdge(it, it) }
         val path = intent.data?.pathSegments.orEmpty()
         val button = path.getOrNull(0)?.toIntOrNull()?.let { Store.data.value.button(it, path.getOrNull(1)) }
         if (button == null) {
@@ -178,11 +180,11 @@ private fun Confirm(button: ButtonConfig, close: () -> Unit) {
     }
 }
 
-/** Card over the dimmed home screen; tapping outside closes it. */
+/** Card on a black background; tapping outside closes it. */
 @Composable
 private fun OverlayCard(close: () -> Unit, content: @Composable () -> Unit) {
     Box(
-        Modifier.fillMaxSize().background(Color(0x99000000)).pointerInput(Unit) { detectTapGestures { close() } },
+        Modifier.fillMaxSize().background(Color.Black).pointerInput(Unit) { detectTapGestures { close() } },
         Alignment.Center,
     ) {
         Surface(

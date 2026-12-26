@@ -193,6 +193,19 @@ class ConfirmTest {
         picture("window-lock")
     }
 
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(qualifiers = "w320dp-h640dp-xhdpi")
+    fun windowIsBlackFromTheStart() {
+        ActivityScenario.launch<ConfirmActivity>(ConfirmActivity.intent(ApplicationProvider.getApplicationContext(), 7, "b")).use { scenario ->
+            scenario.onActivity { activity ->
+                val theme = activity.obtainStyledAttributes(intArrayOf(android.R.attr.windowIsTranslucent, android.R.attr.windowBackground))
+                assertEquals(false, theme.getBoolean(0, false))
+                assertEquals(android.graphics.Color.BLACK, theme.getColor(1, 0))
+                theme.recycle()
+            }
+            assertEquals(android.graphics.Color.BLACK, compose.onRoot().captureToImage().asAndroidBitmap().getPixel(4, 4))
+        }
+    }
+
     @Test @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(qualifiers = "es-w320dp-h640dp-xhdpi")
     fun windowOfAnOpenDoor() {
         lockState = "unlocked"

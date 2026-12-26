@@ -3,9 +3,14 @@
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowActionBar">false</item>
     </style>
+    <!--
+        Black from the very first frame. Some launchers hide the home screen shortly after another
+        window opens, so in a translucent one the background would change before the user's eyes.
+        The splash screen that Android adds is made to look the same.
+    -->
     <style name="Theme.App.Overlay">
-        <item name="android:windowIsTranslucent">true</item>
-        <item name="android:windowBackground">@android:color/transparent</item>
-        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:windowSplashScreenBackground">@android:color/black</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_none</item>
     </style>
 </resources>
