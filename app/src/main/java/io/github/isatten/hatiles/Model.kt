@@ -8,8 +8,9 @@ const val MAX_BUTTONS = 9
  * NONE: the button has no state to show. UNKNOWN: it should have one, but we don't know it.
  * UNLOCKED is only for door locks: the key is off, but nobody gets in without pulling the latch.
  * An alarm is CLOSED while it is armed, and TRIGGERED also while it waits to be disarmed on entry.
+ * An appliance is OPEN while it works, FINISHED when it is done and TRIGGERED if it has a problem.
  */
-enum class Phase { OPEN, UNLOCKED, CLOSED, OPENING, CLOSING, UNKNOWN, NONE, TRIGGERED }
+enum class Phase { OPEN, UNLOCKED, CLOSED, OPENING, CLOSING, UNKNOWN, NONE, TRIGGERED, FINISHED }
 
 /** One button, as configured by the user. */
 @Serializable
@@ -52,10 +53,14 @@ data class ButtonConfig(
 
     /** An alarm has a window of its own, which is the only way to act on it. */
     val alarm: Boolean get() = isAlarm(entity)
+    /** Only shows a state: there is nothing to press. */
+    val viewOnly: Boolean get() = isSensor(entity)
+    /** Its state tells what an appliance is doing, and not just whether it is on. */
+    val tellsWork: Boolean get() = watched?.let(::domainOf) in WORKERS
     /** The lock of a door, where taking the key off and opening are different things. */
-    val doorLock: Boolean get() = icon == IconKind.SMART_LOCK && !alarm
+    val doorLock: Boolean get() = icon == IconKind.SMART_LOCK && !alarm && !viewOnly
     /** Opening and closing are different actions, each with its own picture in the overlay. */
-    val twoWay: Boolean get() = !doorLock && !alarm && (isLock(entity) || (icon.family == Family.LOCK && closeEntity != null))
+    val twoWay: Boolean get() = !doorLock && !alarm && !viewOnly && (isLock(entity) || (icon.family == Family.LOCK && closeEntity != null))
     /** Of the entities of a door lock, the one that is a lock. */
     val lockEntity: String? get() = listOfNotNull(entity, closeEntity).firstOrNull(::isLock)
     /** Entity whose state the icon shows; null if none can tell it. */
@@ -81,7 +86,7 @@ data class WidgetConfig(
 fun phaseOf(button: ButtonConfig, states: Map<String, String>, offline: Boolean): Phase {
     if (button.sources.isEmpty()) return Phase.NONE
     if (offline) return Phase.UNKNOWN
-    if (!button.doorLock) return read(states[button.watched], button.inverted && !button.alarm)
+    if (!button.doorLock) return read(button.watched, states, button.inverted && !button.alarm)
     val door = doorOf(button, states)
     val key = keyOf(button, states)
     return when {
@@ -95,25 +100,48 @@ fun phaseOf(button: ButtonConfig, states: Map<String, String>, offline: Boolean)
 /** Position of the key of a door lock: CLOSED if it is on; OPEN while it holds the latch. */
 fun keyOf(button: ButtonConfig, states: Map<String, String>): Phase {
     val state = states[button.watched ?: return Phase.NONE]
-    val phase = read(state, button.inverted)
+    val phase = read(button.watched, states, button.inverted)
     return if (phase == Phase.OPEN && state != "open") Phase.UNLOCKED else phase
 }
 
 /** Position of the door according to its sensor; NONE if there is no sensor. */
 fun doorOf(button: ButtonConfig, states: Map<String, String>): Phase =
-    if (button.doorLock && button.doorEntity != null) read(states[button.doorEntity], button.doorInverted) else Phase.NONE
+    if (button.doorLock && button.doorEntity != null) read(button.doorEntity, states, button.doorInverted) else Phase.NONE
 
-private fun read(state: String?, inverted: Boolean): Phase {
-    val phase = when (state) {
+/** Kinds of entity whose state can be what an appliance is doing. */
+private val WORKERS = setOf("sensor", "vacuum", "lawn_mower")
+
+/** Integrations write the same states in their own way, as in `BSH.Common.EnumType.OperationState.Run`. */
+fun plainState(state: String) = state.substringAfterLast('.').lowercase().replace(' ', '_').replace('-', '_')
+
+val PAUSED = setOf("paused", "pause")
+private val WORKING = PAUSED + setOf(
+    "run", "running", "in_use", "active", "operating", "cleaning", "mowing", "wash", "washing", "main_wash", "prewash", "pre_wash", "soaking",
+    "rinse", "rinsing", "spin", "spinning", "dry", "drying", "cooling", "steaming", "heating", "preheating", "cooking", "brewing", "detecting",
+)
+private val DONE = setOf("finish", "finished", "end", "ended", "program_ended", "complete", "completed", "done")
+private val RESTING = setOf(
+    "standby", "inactive", "ready", "stop", "stopped", "docked", "none", "power_off", "not_running", "initial", "waiting_to_start", "delayed_start", "delayedstart",
+)
+/** What heating and hot water are set to, which is their state while they are on. */
+private val MODES = setOf("heat", "cool", "heat_cool", "auto", "fan_only", "eco", "electric", "gas", "heat_pump", "high_demand", "performance")
+
+private fun read(entity: String?, states: Map<String, String>, inverted: Boolean): Phase {
+    val state = states[entity]
+    val domain = entity?.let(::domainOf)
+    val phase = when (state?.let(::plainState)) {
         "on", "open", "unlocked" -> Phase.OPEN
         "off", "closed", "locked" -> Phase.CLOSED
         // Media players tell what they are doing instead of being just on or off.
-        "playing", "paused", "idle", "buffering" -> Phase.OPEN
-        "standby" -> Phase.CLOSED
+        "playing", "buffering", "recording", "streaming", in WORKING, in MODES -> Phase.OPEN
+        "idle" -> if (domain == "media_player") Phase.OPEN else Phase.CLOSED
+        in RESTING -> Phase.CLOSED
+        in DONE -> Phase.FINISHED
+        "error", "fault", "failure", "problem" -> Phase.TRIGGERED
         "disarmed" -> Phase.OPEN
         "triggered", "pending" -> Phase.TRIGGERED
         "opening", "unlocking", "disarming" -> Phase.OPENING
-        "closing", "locking", "arming" -> Phase.CLOSING
+        "closing", "locking", "arming", "returning" -> Phase.CLOSING
         else -> if (state?.startsWith("armed") == true) Phase.CLOSED else Phase.UNKNOWN
     }
     if (!inverted) return phase

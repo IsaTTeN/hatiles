@@ -69,10 +69,10 @@ fun OwnImages(button: ButtonConfig, onChange: (ButtonConfig) -> Unit) {
             }
         }
     }
-    if (choosing) PicturePicker(
-        stringResource(labelOf(button, if (forOpen) Phase.OPEN else Phase.CLOSED)!!), forOpen,
+    if (choosing) IconChooser(
+        stringResource(labelOf(button, if (forOpen) Phase.OPEN else Phase.CLOSED)!!), button,
         builtInOf(if (forOpen) button.openImage else button.closedImage),
-        onDismiss = { choosing = false },
+        onDismiss = { choosing = false }, open = forOpen,
         onUpload = { choosing = false; picker.launch("image/*") },
         onPick = { choosing = false; failed = false; use(referenceTo(it), forOpen) },
     )

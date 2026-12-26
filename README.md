@@ -10,7 +10,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-blue" alt="GPL-3.0 license"></a>
 </p>
 
-**HAtiles** puts your garage, doors, locks, alarm and lights on the home screen of your phone. Each icon
+**HAtiles** puts your garage, doors, locks, alarm, lights and appliances on the home screen of your phone. Each icon
 shows the real state of what it controls, and pressing it acts on it.
 
 <p align="center">
@@ -36,7 +36,9 @@ shows the real state of what it controls, and pressing it acts on it.
   in the car or in both.
 - ⚡ **Real time**, optionally, through a permanent connection. Otherwise the widgets refresh when
   pressed and about every 15 minutes, so blinking can start late.
-- 🎨 **Yours.** Light or dark background, adjustable transparency, and another icon or your own image
+- 🧺 **Appliances.** Running, paused or finished, if Home Assistant tells it. Sensors can have a button
+  too, which only shows their state.
+- 🎨 **Yours.** 42 icons to choose from, with search, categories and suggestions. Light or dark background, adjustable transparency, and another icon or your own image
   for each state. Drag the buttons to reorder them; changes are saved as you make them.
 - 👓 **Easy to read.** Three text sizes for the widgets.
 - 💾 **Backup** of the settings and images, to Downloads or the app folder.
@@ -45,7 +47,7 @@ shows the real state of what it controls, and pressing it acts on it.
 ## 🖼️ Icons
 
 <p align="center">
-  <img src="docs/icons.png" alt="The sixteen built-in icons, closed or off and open or on">
+  <img src="docs/icons.png" alt="The 42 built-in icons, closed or off and open or on">
 </p>
 
 ## 🚀 Getting started
@@ -75,6 +77,10 @@ What changed in each one is in the [changelog](CHANGELOG.md).
 > [!NOTE]
 > *Empty widget* deletes the buttons of a widget. To take the widget itself off the home screen, hold
 > it there and drag it to *Remove*: Android does not let apps do it.
+
+> [!TIP]
+> To be told when the washing machine is done, choose the sensor with its state and make the button
+> blink when it is *Finished*. Behind a smart plug, HAtiles only knows whether the plug is on.
 
 ### Android Auto
 
@@ -144,7 +150,7 @@ pictures in `app/build/`.
 | `ConfirmActivity`, `Circles` | The window with the ring |
 | `MainActivity`, `WidgetConfigActivity`, `ButtonEditor`… | Settings (Compose) |
 | `Alarm`, `AlarmWindow`, `PhoneLock` | Alarms, their window and the fingerprint or PIN |
-| `Images`, `PicturePicker` | Uploaded images and the choice of picture for each state |
+| `Images`, `IconChooser` | Uploaded images, and the choice of an icon with its search and suggestions |
 | `Backup` | Saving and restoring the settings |
 | `CarService` | Android Auto |
 | `Arrival`, `ArrivalCard` | The notice in the car when arriving |
@@ -156,7 +162,7 @@ java tools/Icons.java app/src/main/res/drawable build/pages
 ```
 
 It writes the Android drawables, and the pages whose screenshots are `docs/banner.png`
-(1280 × 640), `docs/icons.png` (1272 × 796) and `docs/icon.png` (512 × 512).
+(1280 × 640), `docs/icons.png` (1276 × 1004) and `docs/icon.png` (512 × 512).
 
 Release builds are signed with a key that is not in the repository. Its `keystore.properties` has
 `storeFile`, `password` and `keyAlias`:

@@ -235,9 +235,10 @@ private fun UnknownBadge() {
 private fun openApp(context: Context) = Intent(context, MainActivity::class.java)
     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
 
-/** Protected buttons and alarms open the overlay; the rest act right away. */
+/** Protected buttons and alarms open the overlay; the rest act right away, and those that only show a state read it again. */
 private fun actionOf(context: Context, widgetId: Int, button: ButtonConfig): Action =
-    if (button.hold || button.alarm) actionStartActivity(ConfirmActivity.intent(context, widgetId, button.id))
+    if (button.viewOnly) actionRunCallback<RefreshAction>()
+    else if (button.hold || button.alarm) actionStartActivity(ConfirmActivity.intent(context, widgetId, button.id))
     else actionRunCallback<PressAction>(actionParametersOf(PressAction.WIDGET to widgetId, PressAction.BUTTON to button.id))
 
 /** Background of an icon: green is safe, orange deserves a look, blue is in between or on its way. */
@@ -246,10 +247,11 @@ private fun tileOf(button: ButtonConfig, phase: Phase, note: Note?): WidgetColor
     note != null -> WidgetColor.TILE_ALERT
     phase == Phase.OPENING || phase == Phase.CLOSING || phase == Phase.UNLOCKED -> WidgetColor.TILE_BUSY
     phase == Phase.TRIGGERED -> WidgetColor.TILE_ALERT
+    phase == Phase.FINISHED -> WidgetColor.TILE_OK
     // Being at home with the alarm off is nothing to worry about.
     phase == Phase.OPEN && (button.alarm || button.icon.family == Family.ALARM) -> WidgetColor.TILE_NEUTRAL
-    phase == Phase.OPEN -> if (button.icon.family == Family.POWER) WidgetColor.TILE_ON else WidgetColor.TILE_ALERT
-    phase == Phase.CLOSED && (button.alarm || button.icon.family != Family.POWER) -> WidgetColor.TILE_OK
+    phase == Phase.OPEN -> if (button.icon.family.plain) WidgetColor.TILE_ON else WidgetColor.TILE_ALERT
+    phase == Phase.CLOSED && (button.alarm || !button.icon.family.plain) -> WidgetColor.TILE_OK
     else -> WidgetColor.TILE_NEUTRAL
 }
 

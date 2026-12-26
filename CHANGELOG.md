@@ -3,6 +3,16 @@
 Versions marked with 📦 can be downloaded from the
 [releases](https://github.com/IsaTTeN/hatiles/releases); the others are steps between them.
 
+## 0.13.0 (2026-12-26)
+
+- Added: 26 icons, 42 in all: appliances, climate and water, multimedia, lamps and power, windows,
+  shutters, awnings, a garden gate, a camera and a motion sensor.
+- Added: icons are chosen on a screen of their own, with suggestions, search and categories.
+- Added: a new button starts with the icon that suits its entity.
+- Added: appliances tell whether they are running, paused, finished or stopped, and can blink when done.
+- Added: buttons for sensors, which only show their state.
+- Added: actions for robot vacuums, lawn mowers, climate, water heaters, humidifiers and cameras.
+
 ## 0.12.0 (2026-12-26)
 
 - Added: alarms. Arm them with a tap in the ways you choose, and disarm them by holding or with the

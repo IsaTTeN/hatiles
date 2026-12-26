@@ -40,7 +40,7 @@ fun armModesOf(button: ButtonConfig, features: Int): List<ArmMode> {
 @StringRes
 fun alarmLabel(phase: Phase, state: String?): Int? = when (phase) {
     Phase.NONE -> null
-    Phase.UNKNOWN -> R.string.state_unknown
+    Phase.UNKNOWN, Phase.FINISHED -> R.string.state_unknown
     Phase.OPEN, Phase.UNLOCKED -> R.string.alarm_disarmed
     Phase.CLOSED -> ArmMode.entries.find { it.state == state }?.armed ?: R.string.alarm_armed
     Phase.OPENING -> R.string.alarm_disarming

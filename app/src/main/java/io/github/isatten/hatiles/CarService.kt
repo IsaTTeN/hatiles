@@ -103,8 +103,8 @@ class CarGridScreen(carContext: CarContext, private val offset: Int) : Screen(ca
             .setTitle(button.name)
             .apply { if (text != null) setText(carContext.getString(text)) }
             .setImage(image(button, phase), GridItem.IMAGE_TYPE_LARGE)
-            // An alarm only shows its state: a tap must not disarm it, and a code is not for typing at the wheel.
-            .apply { if (!button.alarm) setOnClickListener { press(button) } }
+            // A sensor has nothing to press, and an alarm only shows its state: a tap must not disarm it, and a code is not for typing at the wheel.
+            .apply { if (!button.alarm && !button.viewOnly) setOnClickListener { press(button) } }
             .build()
     }
 

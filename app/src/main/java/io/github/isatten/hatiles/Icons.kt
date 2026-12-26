@@ -4,11 +4,23 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 
 /** What the thing behind an icon is; decides wording, colours and the default action. */
-enum class Family { BARRIER, LOCK, ALARM, POWER }
+enum class Family {
+    BARRIER, LOCK, ALARM, SENSOR, POWER;
+
+    /** Whether it is just on or off, with nothing to be secured. */
+    val plain: Boolean get() = this == POWER || this == SENSOR
+}
+
+/** Where to look for an icon, in the order shown. */
+enum class Category(@param:StringRes val label: Int) {
+    DOORS(R.string.category_doors), SECURITY(R.string.category_security), APPLIANCES(R.string.category_appliances),
+    CLIMATE(R.string.category_climate), MEDIA(R.string.category_media), ENERGY(R.string.category_energy),
+}
 
 /** The built-in icons, drawn by `tools/Icons.java`. Their names are stored: do not rename them. */
 enum class IconKind(
     val family: Family,
+    val category: Category,
     @param:StringRes val label: Int,
     @param:DrawableRes val closed: Int,
     @param:DrawableRes val open: Int,
@@ -16,31 +28,112 @@ enum class IconKind(
     @param:DrawableRes val unlocked: Int = open,
     @param:DrawableRes val triggered: Int = open,
 ) {
-    GARAGE(Family.BARRIER, R.string.icon_garage, R.drawable.ic_garage_closed, R.drawable.ic_garage_open, R.drawable.ic_garage_moving),
-    GARAGE_MODERN(Family.BARRIER, R.string.icon_garage_modern, R.drawable.ic_garage_modern_closed, R.drawable.ic_garage_modern_open, R.drawable.ic_garage_modern_moving),
-    GATE(Family.BARRIER, R.string.icon_gate, R.drawable.ic_gate_closed, R.drawable.ic_gate_open, R.drawable.ic_gate_moving),
-    GATE_MODERN(Family.BARRIER, R.string.icon_gate_modern, R.drawable.ic_gate_modern_closed, R.drawable.ic_gate_modern_open, R.drawable.ic_gate_modern_moving),
-    GATE_SINGLE(Family.BARRIER, R.string.icon_gate_single, R.drawable.ic_gate_single_closed, R.drawable.ic_gate_single_open, R.drawable.ic_gate_single_moving),
-    DOOR(Family.BARRIER, R.string.icon_door, R.drawable.ic_door_closed, R.drawable.ic_door_open, R.drawable.ic_door_moving),
-    DOOR_WOOD(Family.BARRIER, R.string.icon_door_wood, R.drawable.ic_door_wood_closed, R.drawable.ic_door_wood_open, R.drawable.ic_door_wood_moving),
-    SMART_LOCK(Family.LOCK, R.string.icon_smart_lock, R.drawable.ic_smartlock_closed, R.drawable.ic_door_open, unlocked = R.drawable.ic_smartlock_open),
-    PADLOCK(Family.LOCK, R.string.icon_padlock, R.drawable.ic_padlock_closed, R.drawable.ic_padlock_open),
+    GARAGE(
+        Family.BARRIER, Category.DOORS, R.string.icon_garage, R.drawable.ic_garage_closed, R.drawable.ic_garage_open,
+        moving = R.drawable.ic_garage_moving,
+    ),
+    GARAGE_MODERN(
+        Family.BARRIER, Category.DOORS, R.string.icon_garage_modern, R.drawable.ic_garage_modern_closed, R.drawable.ic_garage_modern_open,
+        moving = R.drawable.ic_garage_modern_moving,
+    ),
+    GATE(
+        Family.BARRIER, Category.DOORS, R.string.icon_gate, R.drawable.ic_gate_closed, R.drawable.ic_gate_open,
+        moving = R.drawable.ic_gate_moving,
+    ),
+    GATE_MODERN(
+        Family.BARRIER, Category.DOORS, R.string.icon_gate_modern, R.drawable.ic_gate_modern_closed, R.drawable.ic_gate_modern_open,
+        moving = R.drawable.ic_gate_modern_moving,
+    ),
+    GATE_SINGLE(
+        Family.BARRIER, Category.DOORS, R.string.icon_gate_single, R.drawable.ic_gate_single_closed, R.drawable.ic_gate_single_open,
+        moving = R.drawable.ic_gate_single_moving,
+    ),
+    GARDEN_GATE(
+        Family.BARRIER, Category.DOORS, R.string.icon_garden_gate, R.drawable.ic_garden_gate_closed, R.drawable.ic_garden_gate_open,
+        moving = R.drawable.ic_garden_gate_moving,
+    ),
+    DOOR(
+        Family.BARRIER, Category.DOORS, R.string.icon_door, R.drawable.ic_door_closed, R.drawable.ic_door_open,
+        moving = R.drawable.ic_door_moving,
+    ),
+    DOOR_WOOD(
+        Family.BARRIER, Category.DOORS, R.string.icon_door_wood, R.drawable.ic_door_wood_closed, R.drawable.ic_door_wood_open,
+        moving = R.drawable.ic_door_wood_moving,
+    ),
+    WINDOW(
+        Family.BARRIER, Category.DOORS, R.string.icon_window, R.drawable.ic_window_closed, R.drawable.ic_window_open,
+        moving = R.drawable.ic_window_moving,
+    ),
+    SHUTTER(
+        Family.BARRIER, Category.DOORS, R.string.icon_shutter, R.drawable.ic_shutter_closed, R.drawable.ic_shutter_open,
+        moving = R.drawable.ic_shutter_moving,
+    ),
+    AWNING(
+        Family.BARRIER, Category.DOORS, R.string.icon_awning, R.drawable.ic_awning_closed, R.drawable.ic_awning_open,
+        moving = R.drawable.ic_awning_moving,
+    ),
+    SMART_LOCK(
+        Family.LOCK, Category.SECURITY, R.string.icon_smart_lock, R.drawable.ic_smartlock_closed, R.drawable.ic_door_open,
+        unlocked = R.drawable.ic_smartlock_open,
+    ),
+    PADLOCK(Family.LOCK, Category.SECURITY, R.string.icon_padlock, R.drawable.ic_padlock_closed, R.drawable.ic_padlock_open),
     SHIELD(
-        Family.ALARM, R.string.icon_shield, R.drawable.ic_shield_closed, R.drawable.ic_shield_open, R.drawable.ic_shield_moving,
-        triggered = R.drawable.ic_shield_triggered,
+        Family.ALARM, Category.SECURITY, R.string.icon_shield, R.drawable.ic_shield_closed, R.drawable.ic_shield_open,
+        moving = R.drawable.ic_shield_moving, triggered = R.drawable.ic_shield_triggered,
     ),
     ALARM_PANEL(
-        Family.ALARM, R.string.icon_alarm_panel, R.drawable.ic_alarm_panel_closed, R.drawable.ic_alarm_panel_open, R.drawable.ic_alarm_panel_moving,
-        triggered = R.drawable.ic_alarm_panel_triggered,
+        Family.ALARM, Category.SECURITY, R.string.icon_alarm_panel, R.drawable.ic_alarm_panel_closed, R.drawable.ic_alarm_panel_open,
+        moving = R.drawable.ic_alarm_panel_moving, triggered = R.drawable.ic_alarm_panel_triggered,
     ),
     SIREN(
-        Family.ALARM, R.string.icon_siren, R.drawable.ic_siren_closed, R.drawable.ic_siren_open, R.drawable.ic_siren_moving,
-        triggered = R.drawable.ic_siren_triggered,
+        Family.ALARM, Category.SECURITY, R.string.icon_siren, R.drawable.ic_siren_closed, R.drawable.ic_siren_open,
+        moving = R.drawable.ic_siren_moving, triggered = R.drawable.ic_siren_triggered,
     ),
-    LIGHT(Family.POWER, R.string.icon_light, R.drawable.ic_light_closed, R.drawable.ic_light_open),
-    SWITCH(Family.POWER, R.string.icon_switch, R.drawable.ic_switch_closed, R.drawable.ic_switch_open),
-    COMPUTER(Family.POWER, R.string.icon_computer, R.drawable.ic_computer_closed, R.drawable.ic_computer_open),
-    TV(Family.POWER, R.string.icon_tv, R.drawable.ic_tv_closed, R.drawable.ic_tv_open),
+    CAMERA(Family.POWER, Category.SECURITY, R.string.icon_camera, R.drawable.ic_camera_closed, R.drawable.ic_camera_open),
+    MOTION(Family.SENSOR, Category.SECURITY, R.string.icon_motion, R.drawable.ic_motion_closed, R.drawable.ic_motion_open),
+    WASHER(Family.POWER, Category.APPLIANCES, R.string.icon_washer, R.drawable.ic_washer_closed, R.drawable.ic_washer_open),
+    DRYER(Family.POWER, Category.APPLIANCES, R.string.icon_dryer, R.drawable.ic_dryer_closed, R.drawable.ic_dryer_open),
+    DISHWASHER(Family.POWER, Category.APPLIANCES, R.string.icon_dishwasher, R.drawable.ic_dishwasher_closed, R.drawable.ic_dishwasher_open),
+    FRIDGE(Family.POWER, Category.APPLIANCES, R.string.icon_fridge, R.drawable.ic_fridge_closed, R.drawable.ic_fridge_open),
+    OVEN(Family.POWER, Category.APPLIANCES, R.string.icon_oven, R.drawable.ic_oven_closed, R.drawable.ic_oven_open),
+    COFFEE(Family.POWER, Category.APPLIANCES, R.string.icon_coffee, R.drawable.ic_coffee_closed, R.drawable.ic_coffee_open),
+    VACUUM(Family.POWER, Category.APPLIANCES, R.string.icon_vacuum, R.drawable.ic_vacuum_closed, R.drawable.ic_vacuum_open),
+    WATER_HEATER(Family.POWER, Category.CLIMATE, R.string.icon_water_heater, R.drawable.ic_water_heater_closed, R.drawable.ic_water_heater_open),
+    AIR_CONDITIONER(Family.POWER, Category.CLIMATE, R.string.icon_air_conditioner, R.drawable.ic_air_conditioner_closed, R.drawable.ic_air_conditioner_open),
+    RADIATOR(Family.POWER, Category.CLIMATE, R.string.icon_radiator, R.drawable.ic_radiator_closed, R.drawable.ic_radiator_open),
+    FAN(Family.POWER, Category.CLIMATE, R.string.icon_fan, R.drawable.ic_fan_closed, R.drawable.ic_fan_open),
+    SPRINKLER(Family.POWER, Category.CLIMATE, R.string.icon_sprinkler, R.drawable.ic_sprinkler_closed, R.drawable.ic_sprinkler_open),
+    TV(Family.POWER, Category.MEDIA, R.string.icon_tv, R.drawable.ic_tv_closed, R.drawable.ic_tv_open),
+    SPEAKERS(Family.POWER, Category.MEDIA, R.string.icon_speakers, R.drawable.ic_speakers_closed, R.drawable.ic_speakers_open),
+    SOUNDBAR(Family.POWER, Category.MEDIA, R.string.icon_soundbar, R.drawable.ic_soundbar_closed, R.drawable.ic_soundbar_open),
+    CONSOLE(Family.POWER, Category.MEDIA, R.string.icon_console, R.drawable.ic_console_closed, R.drawable.ic_console_open),
+    PROJECTOR(Family.POWER, Category.MEDIA, R.string.icon_projector, R.drawable.ic_projector_closed, R.drawable.ic_projector_open),
+    COMPUTER(Family.POWER, Category.MEDIA, R.string.icon_computer, R.drawable.ic_computer_closed, R.drawable.ic_computer_open),
+    LIGHT(Family.POWER, Category.ENERGY, R.string.icon_light, R.drawable.ic_light_closed, R.drawable.ic_light_open),
+    FLOOR_LAMP(Family.POWER, Category.ENERGY, R.string.icon_floor_lamp, R.drawable.ic_floor_lamp_closed, R.drawable.ic_floor_lamp_open),
+    LED_STRIP(Family.POWER, Category.ENERGY, R.string.icon_led_strip, R.drawable.ic_led_strip_closed, R.drawable.ic_led_strip_open),
+    SWITCH(Family.POWER, Category.ENERGY, R.string.icon_switch, R.drawable.ic_switch_closed, R.drawable.ic_switch_open),
+    PLUG(Family.POWER, Category.ENERGY, R.string.icon_plug, R.drawable.ic_plug_closed, R.drawable.ic_plug_open),
+    CAR_CHARGER(Family.POWER, Category.ENERGY, R.string.icon_car_charger, R.drawable.ic_car_charger_closed, R.drawable.ic_car_charger_open),
+}
+
+/** The icons that suit a kind of entity, the most likely first; none if it can be anything. */
+fun iconsOf(entity: String): List<IconKind> = when (domainOf(entity)) {
+    "lock" -> listOf(IconKind.SMART_LOCK, IconKind.PADLOCK)
+    "cover" -> listOf(IconKind.GARAGE, IconKind.SHUTTER, IconKind.GARDEN_GATE, IconKind.AWNING, IconKind.GARAGE_MODERN)
+    "alarm_control_panel" -> listOf(IconKind.SHIELD, IconKind.ALARM_PANEL, IconKind.SIREN)
+    "siren" -> listOf(IconKind.SIREN)
+    "camera" -> listOf(IconKind.CAMERA)
+    "media_player" -> listOf(IconKind.TV, IconKind.SPEAKERS, IconKind.SOUNDBAR, IconKind.CONSOLE, IconKind.PROJECTOR)
+    "climate" -> listOf(IconKind.AIR_CONDITIONER, IconKind.RADIATOR)
+    "water_heater" -> listOf(IconKind.WATER_HEATER)
+    "fan" -> listOf(IconKind.FAN)
+    "vacuum" -> listOf(IconKind.VACUUM)
+    "valve" -> listOf(IconKind.SPRINKLER)
+    "light" -> listOf(IconKind.LIGHT, IconKind.FLOOR_LAMP, IconKind.LED_STRIP)
+    "switch", "input_boolean" -> listOf(IconKind.SWITCH, IconKind.PLUG, IconKind.LIGHT)
+    "binary_sensor" -> listOf(IconKind.MOTION, IconKind.DOOR, IconKind.WINDOW)
+    else -> emptyList()
 }
 
 @DrawableRes
@@ -96,6 +189,9 @@ fun forWindow(button: ButtonConfig): ButtonConfig = if (!button.doorLock) button
 fun labelOf(button: ButtonConfig, phase: Phase, states: Map<String, String> = emptyMap()): Int? = when {
     button.alarm || button.icon.family == Family.ALARM -> alarmLabel(phase, button.watched?.let(states::get))
     button.icon == IconKind.SMART_LOCK -> doorLockLabel(phase)
+    button.icon.family == Family.POWER && button.tellsWork -> workLabel(phase, button.watched?.let(states::get))
+    // Only a sensor detects things; a switch with that icon is just on or off.
+    button.icon.family == Family.SENSOR && button.watched?.let(::domainOf) != "binary_sensor" -> plainLabel(Family.POWER, phase)
     else -> plainLabel(button.icon.family, phase)
 }
 
@@ -103,19 +199,38 @@ fun labelOf(button: ButtonConfig, phase: Phase, states: Map<String, String> = em
 private fun plainLabel(family: Family, phase: Phase): Int? = when (phase) {
     Phase.NONE -> null
     Phase.UNKNOWN -> R.string.state_unknown
-    Phase.TRIGGERED -> R.string.alarm_triggered
+    Phase.TRIGGERED -> R.string.state_error
+    Phase.FINISHED -> R.string.state_finished
     Phase.OPEN, Phase.UNLOCKED -> when (family) {
         Family.BARRIER, Family.ALARM -> R.string.state_open
         Family.LOCK -> R.string.state_unlocked
+        Family.SENSOR -> R.string.sensor_on
         Family.POWER -> R.string.power_on
     }
     Phase.CLOSED -> when (family) {
         Family.BARRIER, Family.ALARM -> R.string.state_closed
         Family.LOCK -> R.string.state_locked
+        Family.SENSOR -> R.string.sensor_off
         Family.POWER -> R.string.power_off
     }
     Phase.OPENING -> if (family == Family.LOCK) R.string.state_unlocking else R.string.state_opening
     Phase.CLOSING -> if (family == Family.LOCK) R.string.state_locking else R.string.state_closing
+}
+
+/** An appliance says what it is doing rather than whether it is on. */
+@StringRes
+private fun workLabel(phase: Phase, state: String?): Int? = when (phase) {
+    Phase.NONE -> null
+    Phase.UNKNOWN -> R.string.state_unknown
+    Phase.TRIGGERED -> R.string.state_error
+    Phase.FINISHED -> R.string.state_finished
+    Phase.CLOSING -> R.string.state_returning
+    Phase.CLOSED -> when (state?.let(::plainState)) {
+        "docked" -> R.string.state_docked
+        "off" -> R.string.power_off
+        else -> R.string.state_stopped
+    }
+    else -> if (state?.let(::plainState) in PAUSED) R.string.state_paused else R.string.state_running
 }
 
 /** A door lock says what happens to the key and to the door, which are not the same. */
@@ -123,7 +238,8 @@ private fun plainLabel(family: Family, phase: Phase): Int? = when (phase) {
 private fun doorLockLabel(phase: Phase): Int? = when (phase) {
     Phase.NONE -> null
     Phase.UNKNOWN -> R.string.state_unknown
-    Phase.TRIGGERED -> R.string.alarm_triggered
+    Phase.TRIGGERED -> R.string.state_error
+    Phase.FINISHED -> R.string.state_finished
     Phase.OPEN -> R.string.state_open
     Phase.UNLOCKED -> R.string.door_unlocked
     Phase.CLOSED -> R.string.door_locked

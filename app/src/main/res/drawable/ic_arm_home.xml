@@ -13,6 +13,6 @@
         </aapt:attr>
     </path>
     <path android:pathData="M48,11.5V85C30,76.5 18,63.5 18,44V22z" android:fillType="evenOdd" android:fillColor="#26FFFFFF"/>
-    <path android:pathData="M48,24L69,43.500h-6V62a2,2 0 0 1 -2,2H35a2,2 0 0 1 -2,-2V43.500h-6z" android:fillType="evenOdd" android:fillColor="#FFFFFF"/>
+    <path android:pathData="M48,24L69,43.5h-6V62a2,2 0 0 1 -2,2H35a2,2 0 0 1 -2,-2V43.5h-6z" android:fillType="evenOdd" android:fillColor="#FFFFFF"/>
     <path android:pathData="M44,49h8a1,1 0 0 1 1,1v13a1,1 0 0 1 -1,1h-8a1,1 0 0 1 -1,-1v-13a1,1 0 0 1 1,-1z" android:fillType="evenOdd" android:fillColor="#0B6CB0"/>
 </vector>

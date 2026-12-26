@@ -10,8 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
@@ -23,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,7 +50,7 @@ fun ButtonEditor(button: ButtonConfig, entities: List<Entity>?, onChange: (Butto
     OwnImages(button, onChange)
     if (button.alarm) AlarmActions(button, entities, onChange) { picking = it }
     else if (button.doorLock) DoorLockActions(button, entities, onChange) { picking = it }
-    else if (button.icon.family == Family.LOCK || isLock(button.entity)) LockActions(button, entities, onChange) { picking = it }
+    else if (!button.viewOnly && button.icon.family == Family.LOCK || isLock(button.entity)) LockActions(button, entities, onChange) { picking = it }
     else SingleAction(button, onChange) { picking = it }
     OutlinedTextField(
         button.name, { onChange(button.copy(name = it.take(40))) }, Modifier.fillMaxWidth(),
@@ -62,7 +61,8 @@ fun ButtonEditor(button: ButtonConfig, entities: List<Entity>?, onChange: (Butto
         StateSource(button, onChange) { picking = Role.STATE }
     }
     BlinkOptions(button, onChange)
-    HoldOptions(button, onChange)
+    if (button.viewOnly) Text(stringResource(R.string.view_only), style = MaterialTheme.typography.bodySmall)
+    else HoldOptions(button, onChange)
     if (button.doorLock) TapAction(button, onChange)
     Toggle(stringResource(R.string.phone), button.phone) { onChange(button.copy(phone = it)) }
     Toggle(stringResource(R.string.car), button.car) { onChange(button.copy(car = it)) }
@@ -80,30 +80,24 @@ fun ButtonEditor(button: ButtonConfig, entities: List<Entity>?, onChange: (Butto
     }
 }
 
+/** The icon in use, which opens the choice of another. */
 @Composable
 private fun IconPicker(button: ButtonConfig, onChange: (ButtonConfig) -> Unit) {
-    Text(stringResource(R.string.icon), style = MaterialTheme.typography.titleMedium)
-    Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
-        IconKind.entries.forEach { icon ->
-            Card(
-                {
-                    // A new button is protected by default unless it is a light, a switch…
-                    val hold = if (button.entity.isEmpty()) icon.family != Family.POWER else button.hold
-                    onChange(button.copy(icon = icon, hold = hold))
-                },
-                colors = CardDefaults.cardColors(
-                    if (icon == button.icon) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
-                ),
-            ) {
-                Column(Modifier.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Row {
-                        Image(painterResource(icon.closed), null, Modifier.size(56.dp))
-                        Image(painterResource(icon.open), null, Modifier.size(56.dp))
-                    }
-                    Text(stringResource(icon.label))
-                }
+    var choosing by rememberSaveable { mutableStateOf(false) }
+    OutlinedCard({ choosing = true }, Modifier.fillMaxWidth()) {
+        Row(Modifier.padding(12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+            Image(painterResource(button.icon.closed), null, Modifier.size(64.dp))
+            Image(painterResource(button.icon.unlocked), null, Modifier.size(64.dp))
+            Column {
+                Text(stringResource(button.icon.label), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.change_icon), color = MaterialTheme.colorScheme.primary)
             }
         }
+    }
+    if (choosing) IconChooser(stringResource(R.string.icon), button, button.icon, { choosing = false }) { icon ->
+        choosing = false
+        // A new button is protected by default unless it is a light, a switch…
+        onChange(button.copy(icon = icon, hold = if (button.entity.isEmpty()) !icon.family.plain else button.hold))
     }
 }
 
@@ -264,8 +258,12 @@ private fun RolePicker(role: Role, button: ButtonConfig, entities: List<Entity>?
     val candidates = when (role) {
         Role.STATE -> entities
         Role.DOOR -> entities?.filter { domainOf(it.id) in DOOR_SENSORS }
-        else -> entities?.filter { servicesOf(it.id).isNotEmpty() || (role == Role.OPENS && isAlarm(it.id)) }
+        Role.CLOSES -> entities?.filter { servicesOf(it.id).isNotEmpty() }
+        // What can be pressed goes first; of the sensors, those that measure have no state to draw.
+        Role.OPENS -> entities?.filter { servicesOf(it.id).isNotEmpty() || isAlarm(it.id) || (isSensor(it.id) && it.state.toDoubleOrNull() == null) }
+            ?.sortedBy { isSensor(it.id) }
     }
+    val names = IconKind.entries.associateWith { stringResource(it.label) }
     EntityPicker(candidates, none, onDismiss) { entity ->
         onPick(
             when (role) {
@@ -273,15 +271,29 @@ private fun RolePicker(role: Role, button: ButtonConfig, entities: List<Entity>?
                 Role.DOOR -> button.copy(doorEntity = entity?.id, doorInverted = false)
                 Role.CLOSES -> button.copy(closeEntity = entity?.id, closeService = null)
                 Role.OPENS -> if (entity == null) button
-                else button.copy(entity = entity.id, icon = iconFor(button, entity), service = defaultFor(button, entity), name = button.name.ifBlank { entity.name.take(40) })
+                else {
+                    val icon = iconFor(button, entity, names::getValue)
+                    val hold = if (icon == button.icon) button.hold else !icon.family.plain
+                    button.copy(icon = icon, hold = hold, entity = entity.id, name = button.name.ifBlank { entity.name.take(40) })
+                        .let { it.copy(service = defaultFor(it, entity)) }
+                }
             },
         )
     }
 }
 
-/** A new button for an alarm gets its icon, unless another one of alarms was chosen. */
-private fun iconFor(button: ButtonConfig, entity: Entity) =
-    if (button.entity.isEmpty() && isAlarm(entity.id) && button.icon.family != Family.ALARM) IconKind.SHIELD else button.icon
+/** Kinds of entity that say little about what is behind them, such as the relay of a garage. */
+private val GENERIC = setOf("cover", "switch", "input_boolean", "binary_sensor")
+
+/** A new button gets the icon that suits its entity, unless one was already chosen. */
+private fun iconFor(button: ButtonConfig, entity: Entity, label: (IconKind) -> String): IconKind {
+    if (button.entity.isNotEmpty() || button.icon != IconKind.GARAGE) return button.icon
+    val byKind = iconsOf(entity.id)
+    // The name only decides among what makes sense: the light of the garage is a light.
+    val named = iconsNamedIn("${entity.name} ${entity.id.substringAfter('.')}", label)
+    return named.find { domainOf(entity.id) in GENERIC || byKind.isEmpty() || it in byKind }
+        ?: byKind.firstOrNull().takeIf { domainOf(entity.id) !in GENERIC } ?: button.icon
+}
 
 /** A door lock that can not pull the latch must not offer to open the door. */
 private fun defaultFor(button: ButtonConfig, entity: Entity) =
@@ -326,6 +338,10 @@ fun serviceLabel(service: String) = stringResource(
         "unlock" -> R.string.service_unlock
         "open" -> R.string.service_unlatch
         "press" -> R.string.service_press
+        "start", "start_mowing" -> R.string.service_start
+        "return_to_base", "dock" -> R.string.service_dock
+        "pause" -> R.string.service_pause
+        "stop" -> R.string.service_stop
         else -> R.string.service_toggle
     },
 )

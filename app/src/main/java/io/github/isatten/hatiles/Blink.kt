@@ -8,6 +8,7 @@ const val MAX_BLINK_AFTER = 24 * 60
 /** States a button can be told to blink in; none if it has no state. */
 fun blinkChoices(button: ButtonConfig): List<Phase> = when {
     button.sources.isEmpty() -> emptyList()
+    button.tellsWork -> listOfNotNull(Phase.FINISHED.takeIf { button.watched?.let(::isSensor) == true }, Phase.TRIGGERED, Phase.OPEN, Phase.CLOSED)
     button.alarm -> listOf(Phase.TRIGGERED, Phase.OPEN, Phase.CLOSED)
     button.doorLock -> listOf(Phase.OPEN, Phase.UNLOCKED, Phase.CLOSED)
     else -> listOf(Phase.OPEN, Phase.CLOSED)

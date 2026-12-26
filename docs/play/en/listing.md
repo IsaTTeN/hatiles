@@ -9,13 +9,14 @@ Home Assistant widgets for your garage, doors, locks and lights
 ## Full description
 
 ```
-HAtiles puts your garage, doors, locks, alarm and lights on the home screen of your phone. Each icon shows the real state of what it controls, and pressing it acts on it.
+HAtiles puts your garage, doors, locks, alarm, lights and appliances on the home screen of your phone. Each icon shows the real state of what it controls, and pressing it acts on it.
 
 You need your own Home Assistant server and a long-lived access token.
 
 WIDGETS YOUR WAY
 • Up to nine buttons per widget, and as many widgets as you want.
-• Icons for garages, doors, locks, padlocks, alarms, lights, switches, computer and television.
+• 42 icons: garages, doors, shutters, locks, alarms, lights, appliances, climate, multimedia and more, with search.
+• Buttons for sensors: for example, to know if the washing machine is done.
 • Use another icon or your own image for each state.
 • Light or dark background, adjustable transparency and three text sizes.
 • Drag the buttons to arrange them.

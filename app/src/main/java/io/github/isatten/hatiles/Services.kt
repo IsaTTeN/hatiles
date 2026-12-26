@@ -6,6 +6,9 @@ data class Command(val entity: String, val service: String, val code: String? = 
 /** The part of an entity id before the dot, which tells what kind of thing it is. */
 fun domainOf(entity: String) = entity.substringBefore('.')
 
+/** Things that tell something and take no orders. */
+fun isSensor(entity: String) = domainOf(entity).let { it == "sensor" || it == "binary_sensor" }
+
 fun isLock(entity: String) = domainOf(entity) == "lock"
 
 /** Service that also pulls the latch, so that the door can be pushed open. Not every lock has it. */
@@ -25,6 +28,12 @@ private val SERVICES = mapOf(
     "siren" to ON_OFF,
     "media_player" to ON_OFF,
     "remote" to ON_OFF,
+    "climate" to ON_OFF,
+    "humidifier" to ON_OFF,
+    "water_heater" to listOf("turn_on", "turn_off"),
+    "camera" to listOf("turn_on", "turn_off"),
+    "vacuum" to listOf("start", "return_to_base", "pause", "stop"),
+    "lawn_mower" to listOf("start_mowing", "dock", "pause"),
     "script" to listOf("turn_on"),
     "scene" to listOf("turn_on"),
     "button" to listOf("press"),
@@ -43,14 +52,14 @@ fun servicesOf(entity: String): List<String> = SERVICES[domainOf(entity)].orEmpt
  */
 fun hasOwnState(icon: IconKind, entity: String): Boolean = when (domainOf(entity)) {
     in STATELESS -> false
-    "cover", "valve", "lock" -> true
-    else -> icon.family == Family.POWER
+    "cover", "valve", "lock", "binary_sensor", "sensor" -> true
+    else -> icon.family.plain
 }
 
 /** A relay behind a door is pulsed; toggling it could leave it on. */
 fun defaultService(icon: IconKind, entity: String): String? {
     val services = servicesOf(entity)
-    return if (services === ON_OFF && icon.family != Family.POWER) "turn_on" else services.firstOrNull()
+    return if (services === ON_OFF && !icon.family.plain) "turn_on" else services.firstOrNull()
 }
 
 /** Services that can close with an entity; the ones that open a lock are left out. */

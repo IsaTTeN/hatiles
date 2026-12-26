@@ -9,13 +9,14 @@ Widgets de Home Assistant para tu garaje, puertas, cerraduras y luces
 ## Full description
 
 ```
-HAtiles pone tu garaje, tus puertas, tus cerraduras, tu alarma y tus luces en la pantalla de inicio del móvil. Cada icono muestra el estado real de lo que controla, y al pulsarlo actúa.
+HAtiles pone tu garaje, tus puertas, tus cerraduras, tu alarma, tus luces y tus electrodomésticos en la pantalla de inicio del móvil. Cada icono muestra el estado real de lo que controla, y al pulsarlo actúa.
 
 Necesitas tener tu propio servidor de Home Assistant y un token de acceso de larga duración.
 
 WIDGETS A TU GUSTO
 • Hasta nueve botones por widget y todos los widgets que quieras.
-• Iconos de garajes, puertas, cerraduras, candados, alarmas, luces, interruptores, ordenador y televisión.
+• 42 iconos: garajes, puertas, persianas, cerraduras, alarmas, luces, electrodomésticos, clima, multimedia y más, con buscador.
+• Botones para sensores: por ejemplo, saber si la lavadora ha terminado.
 • Usa otro icono o una imagen tuya para cada estado.
 • Fondo claro u oscuro, transparencia ajustable y tres tamaños de texto.
 • Arrastra los botones para ordenarlos.
