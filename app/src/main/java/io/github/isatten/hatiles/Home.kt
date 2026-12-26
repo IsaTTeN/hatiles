@@ -8,6 +8,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -31,12 +32,18 @@ object Home {
     val notes = MutableStateFlow<Map<String, Note>>(emptyMap())
     /** Moves on when a button has to start blinking: nothing else would redraw it. */
     val clock = MutableStateFlow(0L)
+    val arrivals = MutableSharedFlow<Arrival>(extraBufferCapacity = 4)
 
     fun client(data: AppData = Store.data.value) = HaClient(data.bases, data.token)
 
-    fun applyStates(readings: Map<String, Reading>) = Store.update {
+    fun applyStates(readings: Map<String, Reading>) {
         val now = System.currentTimeMillis()
-        it.with(readings, now).copy(offline = false, authFailed = false, syncedAt = now)
+        var arrival: Arrival? = null
+        Store.update {
+            arrival = arrivalIn(it, readings, now)
+            it.with(readings, now).copy(offline = false, authFailed = false, syncedAt = now)
+        }
+        arrival?.let(arrivals::tryEmit)
     }
 
     fun markFailed(e: IOException) = Store.update { it.copy(offline = true, authFailed = it.authFailed || e is AuthException) }

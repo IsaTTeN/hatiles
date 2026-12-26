@@ -62,6 +62,7 @@ fun ButtonEditor(button: ButtonConfig, entities: List<Entity>?, onChange: (Butto
     BlinkOptions(button, onChange)
     HoldOptions(button, onChange)
     if (button.doorLock) TapAction(button, onChange)
+    Toggle(stringResource(R.string.phone), button.phone) { onChange(button.copy(phone = it)) }
     Toggle(stringResource(R.string.car), button.car) { onChange(button.copy(car = it)) }
 
     Text(

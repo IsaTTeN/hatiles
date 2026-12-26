@@ -32,6 +32,7 @@ data class BackupData(
     val widgetTheme: WidgetTheme = WidgetTheme.SYSTEM,
     val widgets: Map<Int, WidgetConfig> = emptyMap(),
     val spare: List<WidgetConfig> = emptyList(),
+    val arrivals: List<Arrival> = emptyList(),
 )
 
 /** Saves the settings and the uploaded pictures to a zip file, and brings them back. */
@@ -94,6 +95,7 @@ object Backup {
         val backup = BackupData(
             localUrl = data.localUrl, externalUrl = data.externalUrl, live = data.live, transparency = data.transparency,
             textSize = data.textSize, widgetTheme = data.widgetTheme, widgets = data.widgets, spare = data.spare,
+            arrivals = data.arrivals,
         )
         ZipOutputStream(output).use { zip ->
             zip.putNextEntry(ZipEntry(SETTINGS))
@@ -170,6 +172,7 @@ object Backup {
             widgetTheme = backup.widgetTheme,
             widgets = widgets + adopted,
             spare = others.drop(adopted.size).map { it.value } + backup.spare.map { it.sanitized() },
+            arrivals = backup.arrivals.take(MAX_ARRIVALS),
             offline = true, authFailed = false,
         )
     }

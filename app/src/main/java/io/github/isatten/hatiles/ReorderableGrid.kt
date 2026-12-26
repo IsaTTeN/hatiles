@@ -98,7 +98,11 @@ fun ReorderableGrid(buttons: List<ButtonConfig>, onMove: (Int, Int) -> Unit, onE
                         },
                 ) {
                     Column(Modifier.fillMaxSize().padding(8.dp), Arrangement.Center, Alignment.CenterHorizontally) {
-                        ButtonImage(button, Phase.CLOSED, stringResource(button.icon.label), Modifier.size(72.dp))
+                        ButtonImage(button, Phase.CLOSED, stringResource(button.icon.label), Modifier.size(if (button.phone) 72.dp else 52.dp))
+                        if (!button.phone) Text(
+                            stringResource(if (button.car) R.string.only_car else R.string.hidden), maxLines = 1,
+                            style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary,
+                        )
                         Text(button.name, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
                     }
                 }

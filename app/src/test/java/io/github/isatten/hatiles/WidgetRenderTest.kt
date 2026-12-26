@@ -158,6 +158,11 @@ class WidgetRenderTest {
         assertEquals(0, flippers(lastRoot))
     }
 
+    @Test @Config(qualifiers = "es-xhdpi") fun buttonsOnlyForTheCarLeaveNoGap() {
+        val texts = render("car-only", 3, 330, 150, from = buttons.take(3).map { it.copy(phone = it.id != "2") })
+        assertTrue(texts.toString(), "Garaje" in texts && "Entrada" in texts && "Cochera" !in texts)
+    }
+
     @Test @Config(qualifiers = "es-xhdpi") fun borrowedIconIsDrawnInEveryState() {
         fun pixels(button: ButtonConfig): IntArray {
             render("borrowed", 1, 160, 160, from = listOf(button))

@@ -25,8 +25,9 @@ data class ButtonConfig(
     val hold: Boolean = true,
     val holdMs: Int = 2000,
     val inverted: Boolean = false,
-    /** Also offered in Android Auto. */
+    /** Where it is offered: in Android Auto and in the widget. */
     val car: Boolean = true,
+    val phone: Boolean = true,
     /** Pictures uploaded by the user, kept by [Images]; they replace those of [icon]. */
     val closedImage: String? = null,
     val openImage: String? = null,
@@ -65,7 +66,9 @@ data class WidgetConfig(
     val buttons: List<ButtonConfig> = emptyList(),
     /** Only to tell the widgets apart in the app. */
     val name: String = "",
-)
+) {
+    val onPhone: List<ButtonConfig> get() = buttons.filter { it.phone }
+}
 
 /** What the button shows, given the last states read. */
 fun phaseOf(button: ButtonConfig, states: Map<String, String>, offline: Boolean): Phase {

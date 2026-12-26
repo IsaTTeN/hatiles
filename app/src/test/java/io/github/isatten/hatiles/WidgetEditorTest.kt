@@ -124,6 +124,14 @@ class WidgetEditorTest {
         compose.onNodeWithText("Cellar").performScrollTo().assertIsDisplayed()
     }
 
+    @Test fun buttonHiddenFromThePhoneIsStillEditable() {
+        Store.update { AppData(widgets = mapOf(8 to WidgetConfig(listOf(ButtonConfig("H", "Barrier", IconKind.DOOR, "cover.h", phone = false))))) }
+        ActivityScenario.launch<WidgetConfigActivity>(WidgetConfigActivity.intent(context, 8))
+        compose.onNodeWithText("Only in the car").assertIsDisplayed()
+        compose.onNodeWithText("Barrier").performScrollTo().performClick()
+        compose.onNodeWithText("Show on the phone").performScrollTo().assertIsDisplayed()
+    }
+
     @Test fun deletingAsksFirst() {
         compose.onNodeWithText("Door B").performScrollTo().performClick()
         compose.onNodeWithText("Delete").performScrollTo().performClick()

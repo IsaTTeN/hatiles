@@ -97,6 +97,7 @@ private fun Main(widgetIds: List<Int>, onRestored: () -> Unit) {
             WidgetsCard(widgetIds)
             TextSizeCard()
             LiveCard()
+            ArrivalCard()
             if (Build.VERSION.SDK_INT >= 33) LanguageCard()
             BackupCard(widgetIds, onRestored)
             AboutCard()

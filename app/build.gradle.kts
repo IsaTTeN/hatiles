@@ -23,8 +23,8 @@ android {
         minSdk = 31
         // Targeting 37 makes local network access a runtime permission: ask for it before raising this.
         targetSdk = 36
-        versionCode = 20
-        versionName = "0.10.3"
+        versionCode = 21
+        versionName = "0.11.0"
     }
     signingConfigs {
         if (signing != null) create("release") {

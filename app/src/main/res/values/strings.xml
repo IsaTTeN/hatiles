@@ -173,4 +173,18 @@
     <string name="blink_help">Empty, it blinks right away. The background of the icon blinks on the home screen, not in the car. Without real time, it can take 15 minutes or more to notice the change.</string>
     <string name="button_title">Button</string>
     <string name="back">Back</string>
+    <string name="phone">Show on the phone</string>
+    <string name="only_car">Only in the car</string>
+    <string name="hidden">Hidden</string>
+    <string name="arrival">Notice in the car on arrival</string>
+    <string name="arrival_help">Android Auto lets no app open by itself, but HAtiles can show a notice on the screen of the car when you get near a place; tapping it opens your buttons. Choose what tells it in Home Assistant: a person, or a helper that an automation turns on when entering a zone.</string>
+    <string name="arrival_state">State that means you have arrived</string>
+    <string name="arrival_state_help">For a person, “home” or the name of the zone, as Home Assistant shows it. For a helper, “on”.</string>
+    <string name="arrival_needs_live">Turn on real time: without it, the notice would come too late.</string>
+    <string name="arrival_needs_url">Add an external URL: when arriving, the phone is not on your Wi-Fi yet.</string>
+    <string name="arrival_test">Test</string>
+    <string name="arrival_tested">Notice sent. If the phone is connected to the car, it should be on its screen.</string>
+    <string name="arrival_blocked">Notifications of HAtiles are blocked. Allow them in the settings of the phone.</string>
+    <string name="arrival_title">You are getting there</string>
+    <string name="arrival_text">Tap to see your buttons</string>
 </resources>

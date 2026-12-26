@@ -1,10 +1,14 @@
 package io.github.isatten.hatiles
 
+import android.Manifest
+import android.app.Application
+import android.app.NotificationManager
 import android.os.Looper
 import androidx.car.app.OnDoneCallback
 import androidx.car.app.model.GridItem
 import androidx.car.app.model.GridTemplate
 import androidx.car.app.model.OnClickDelegate
+import androidx.car.app.notification.CarAppExtender
 import androidx.car.app.testing.ScreenController
 import androidx.car.app.testing.TestCarContext
 import androidx.car.app.testing.TestScreenManager
@@ -131,6 +135,18 @@ class CarTest {
         val next = car.getCarService(TestScreenManager::class.java).screensPushed.last() as CarGridScreen
         val first = (next.onGetTemplate() as GridTemplate).singleList!!.items.first() as GridItem
         assertEquals("Door ${items.size - 1}", first.title.toString())
+    }
+
+    @Test fun arrivalNoticeOpensTheAppInTheCar() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        shadowOf(context).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        assertEquals(true, CarAlert.show(context, null))
+        val posted = shadowOf(context.getSystemService(NotificationManager::class.java)).allNotifications.single()
+        assertEquals(true, CarAppExtender.isExtended(posted))
+        val intent = CarAppExtender(posted).contentIntent!!
+        assertEquals(true, shadowOf(intent).isBroadcast)
+        // The car adds what it needs to open the app.
+        assertEquals(false, intent.isImmutable)
     }
 
     @Test fun hiddenButtonsStayOutOfTheCar() {

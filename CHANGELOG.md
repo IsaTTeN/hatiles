@@ -3,6 +3,12 @@
 Versions marked with 📦 can be downloaded from the
 [releases](https://github.com/IsaTTeN/hatiles/releases); the others are steps between them.
 
+## 0.11.0 (2026-12-26)
+
+- Added: choose for each button whether it appears on the phone, in Android Auto or in both.
+- Added: a notice on the screen of the car when arriving somewhere, told by Home Assistant. Tapping
+  it opens HAtiles.
+
 ## 0.10.3 (2026-12-26) 📦
 
 - Fixed: the confirmation window opens in black right away, instead of turning from grey to black.

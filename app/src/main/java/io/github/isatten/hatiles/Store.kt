@@ -40,10 +40,11 @@ data class AppData(
     val syncedAt: Long = 0,
     /** When each of [states] changed to what it is. */
     val since: Map<String, Long> = emptyMap(),
+    val arrivals: List<Arrival> = emptyList(),
 ) {
     val bases: List<String> get() = listOf(localUrl, externalUrl).filter { it.isNotEmpty() }
     val configured: Boolean get() = bases.isNotEmpty() && token.isNotEmpty()
-    val watched: Set<String> get() = widgets.values.flatMap { it.buttons }.flatMap { it.sources }.toSet()
+    val watched: Set<String> get() = widgets.values.flatMap { it.buttons }.flatMap { it.sources }.toSet() + arrivals.map { it.entity }
     /** Buttons for the car; one that is in several widgets appears once. */
     val carButtons: List<ButtonConfig> get() =
         widgets.values.flatMap { it.buttons }.filter { it.car }.distinctBy { listOf(it.entity, it.service, it.name) }

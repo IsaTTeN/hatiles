@@ -115,7 +115,7 @@ class ButtonsWidget : GlanceAppWidget() {
 @Composable
 private fun Content(widgetId: Int, data: AppData, notes: Map<String, Note>, now: Long) {
     val context = LocalContext.current
-    val buttons = data.widgets[widgetId]?.buttons.orEmpty()
+    val buttons = data.widgets[widgetId]?.onPhone.orEmpty()
     val theme = data.widgetTheme
     val ink = if (data.transparency > SEE_THROUGH) ON_WALLPAPER else onBackground(theme)
     val frame = GlanceModifier.fillMaxSize()

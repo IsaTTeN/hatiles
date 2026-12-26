@@ -30,7 +30,8 @@ shows the real state of what it controls, and pressing it acts on it.
   which is refused while the door is open.
 - 🔔 **Blinking icons.** Choose the states that deserve attention and, if you want, for how many
   minutes: a garage left open, a door nobody locked.
-- 🚗 **Android Auto.** The same buttons on the car screen, with a single tap.
+- 🚗 **Android Auto.** Your buttons on the car screen, with a single tap. Each one can be on the phone,
+  in the car or in both.
 - ⚡ **Real time**, optionally, through a permanent connection. Otherwise the widgets refresh when
   pressed and about every 15 minutes, so blinking can start late.
 - 🎨 **Yours.** Light or dark background, adjustable transparency, and another icon or your own image
@@ -72,7 +73,32 @@ your own is enough. To try it without a car, use the
 [Desktop Head Unit](https://developer.android.com/training/cars/testing/dhu).
 
 Buttons act there with a single tap, without holding. A smart lock locks, unless you set its button
-to open the door, and any button can be left out of the car.
+to open the door. Each button can be shown on the phone, in the car or in both.
+
+No app can open by itself in Android Auto, but HAtiles can show a **notice when you arrive**, and
+tapping it opens your buttons. It does not use your location: choose a person or a helper of Home
+Assistant and the state that means you are there. It needs real time and an external URL. For
+example, this automation turns on a helper around home:
+
+```yaml
+alias: Near home
+triggers:
+  - trigger: zone
+    entity_id: person.me
+    zone: zone.near_home
+    event: enter
+    id: "on"
+  - trigger: zone
+    entity_id: person.me
+    zone: zone.near_home
+    event: leave
+    id: "off"
+actions:
+  - action: "input_boolean.turn_{{ trigger.id }}"
+    target:
+      entity_id: input_boolean.near_home
+mode: queued
+```
 
 ## 🛡️ Safety
 
@@ -104,6 +130,7 @@ pictures in `app/build/widget-*.png`.
 | `Images`, `PicturePicker` | Uploaded images and the choice of picture for each state |
 | `Backup` | Saving and restoring the settings |
 | `CarService` | Android Auto |
+| `Arrival`, `ArrivalCard` | The notice in the car when arriving |
 
 All the artwork is code. Edit `tools/Icons.java` and run:
 

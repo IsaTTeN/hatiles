@@ -162,6 +162,20 @@ class ModelTest {
         assertEquals(5L, first.with(mapOf("cover.a" to Reading("open", 5)), 20).since["cover.a"])
     }
 
+    @Test fun arrivingIsAChangeThatHasJustHappened() {
+        val helper = arrivalOf("input_boolean.near")
+        val data = AppData(arrivals = listOf(helper, Arrival("person.me", "Near home")), states = mapOf("input_boolean.near" to "off", "person.me" to "not_home"))
+        assertEquals(setOf("input_boolean.near", "person.me"), data.watched)
+        fun arrival(id: String, state: String, since: Long? = null, from: AppData = data) = arrivalIn(from, mapOf(id to Reading(state, since)), 1_000_000)
+        assertEquals(helper, arrival("input_boolean.near", "on"))
+        assertEquals("person.me", arrival("person.me", "near home", 990_000)?.entity)
+        assertEquals(null, arrival("person.me", "home"))
+        assertEquals(null, arrival("input_boolean.near", "on", 100_000))
+        assertEquals(null, arrival("input_boolean.near", "on", from = data.copy(states = mapOf("input_boolean.near" to "on"))))
+        assertEquals(null, arrival("input_boolean.near", "on", from = data.copy(states = mapOf("input_boolean.near" to "unavailable"))))
+        assertEquals(null, arrival("input_boolean.near", "on", from = data.copy(states = emptyMap())))
+    }
+
     @Test fun defaultsPerDomain() {
         assertEquals("toggle", openCommand(button(IconKind.LIGHT, "light.a"))?.service)
         assertEquals("toggle", openCommand(button(IconKind.GARAGE, "cover.a"))?.service)

@@ -173,4 +173,18 @@
     <string name="blink_help">Si lo dejas vacío, parpadea enseguida. Parpadea el fondo del icono en la pantalla de inicio, no en el coche. Sin tiempo real, puede tardar 15 minutos o más en enterarse del cambio.</string>
     <string name="button_title">Botón</string>
     <string name="back">Volver</string>
+    <string name="phone">Mostrar en el teléfono</string>
+    <string name="only_car">Solo en el coche</string>
+    <string name="hidden">Oculto</string>
+    <string name="arrival">Aviso en el coche al llegar</string>
+    <string name="arrival_help">Android Auto no deja que una aplicación se abra sola, pero HAtiles puede mostrar un aviso en la pantalla del coche al acercarte a un sitio; al tocarlo se abren tus botones. Elige qué se lo indica en Home Assistant: una persona, o un ayudante que una automatización encienda al entrar en una zona.</string>
+    <string name="arrival_state">Estado que indica que has llegado</string>
+    <string name="arrival_state_help">Para una persona, «home» o el nombre de la zona, tal como lo muestra Home Assistant. Para un ayudante, «on».</string>
+    <string name="arrival_needs_live">Activa el tiempo real: sin él, el aviso llegaría demasiado tarde.</string>
+    <string name="arrival_needs_url">Añade una URL externa: al llegar, el teléfono aún no está en tu Wi-Fi.</string>
+    <string name="arrival_test">Probar</string>
+    <string name="arrival_tested">Aviso enviado. Si el teléfono está conectado al coche, debería salir en su pantalla.</string>
+    <string name="arrival_blocked">Las notificaciones de HAtiles están bloqueadas. Permítelas en los ajustes del teléfono.</string>
+    <string name="arrival_title">Ya estás llegando</string>
+    <string name="arrival_text">Toca para ver tus botones</string>
 </resources>
