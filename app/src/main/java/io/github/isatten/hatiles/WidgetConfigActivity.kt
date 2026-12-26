@@ -140,7 +140,6 @@ private fun WidgetEditor(initial: WidgetConfig, onChange: (WidgetConfig) -> Unit
                 Grid(config, onChange = ::set, onEdit = { editing = it }, onClose = onClose)
             } else {
                 BackHandler { editing = null }
-                val index = config.buttons.indexOfFirst { it.id == button.id }
                 ButtonEditor(
                     button, entities,
                     onChange = { changed ->
@@ -152,29 +151,21 @@ private fun WidgetEditor(initial: WidgetConfig, onChange: (WidgetConfig) -> Unit
                     },
                     onDone = { editing = null },
                 )
-                if (index >= 0) ButtonActions(
-                    button.name, index, config.buttons.lastIndex,
-                    onMove = { to -> set(config.copy(buttons = config.buttons.moved(index, to))) },
-                    onDelete = {
-                        editing = null
-                        set(config.copy(buttons = config.buttons.filter { it.id != button.id }))
-                    },
-                )
+                if (config.buttons.any { it.id == button.id }) DeleteButton(button.name) {
+                    editing = null
+                    set(config.copy(buttons = config.buttons.filter { it.id != button.id }))
+                }
             }
         }
     }
 }
 
-/** Moves or deletes the button being edited. The arrows are for those who can not drag. */
+/** Deletes the button being edited, after asking. */
 @Composable
-private fun ButtonActions(name: String, index: Int, last: Int, onMove: (Int) -> Unit, onDelete: () -> Unit) {
+private fun DeleteButton(name: String, onDelete: () -> Unit) {
     var asking by remember { mutableStateOf(false) }
     val delete = @Composable { Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error) }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedButton({ onMove(index - 1) }, enabled = index > 0) { Text("←") }
-        OutlinedButton({ onMove(index + 1) }, enabled = index < last) { Text("→") }
-        TextButton({ asking = true }) { delete() }
-    }
+    TextButton({ asking = true }) { delete() }
     if (asking) AlertDialog(
         onDismissRequest = { asking = false },
         confirmButton = { TextButton(onDelete) { delete() } },
