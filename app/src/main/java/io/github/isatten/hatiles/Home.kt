@@ -29,14 +29,14 @@ object Home {
     /** Outlives the screens, so that closing one doesn't cut an action short. */
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val notes = MutableStateFlow<Map<String, Note>>(emptyMap())
+    /** Moves on when a button has to start blinking: nothing else would redraw it. */
+    val clock = MutableStateFlow(0L)
 
     fun client(data: AppData = Store.data.value) = HaClient(data.bases, data.token)
 
-    fun applyStates(states: Map<String, String>) = Store.update {
-        it.copy(
-            states = (it.states + states).filterKeys(it.watched::contains),
-            offline = false, authFailed = false, syncedAt = System.currentTimeMillis(),
-        )
+    fun applyStates(readings: Map<String, Reading>) = Store.update {
+        val now = System.currentTimeMillis()
+        it.with(readings, now).copy(offline = false, authFailed = false, syncedAt = now)
     }
 
     fun markFailed(e: IOException) = Store.update { it.copy(offline = true, authFailed = it.authFailed || e is AuthException) }
@@ -73,13 +73,14 @@ object Home {
     private suspend fun send(button: ButtonConfig, wanted: Command?): Note {
         val data = Store.data.value
         val client = client(data)
-        val (base, states) = try {
+        val (base, readings) = try {
             client.states(button.sources.ifEmpty { setOf(button.entity) })
         } catch (e: IOException) {
             markFailed(e)
             return if (e is AuthException) Note.AUTH else Note.OFFLINE
         }
-        Store.update { it.copy(states = it.states + states.filterKeys(it.watched::contains)) }
+        Store.update { it.with(readings, System.currentTimeMillis()) }
+        val states = readings.states()
         val command = wanted ?: resolveCommand(button, phaseOf(button, states, offline = false)) ?: return Note.UNKNOWN_STATE
         if (wouldHitTheFrame(button, command, states)) return Note.DOOR_OPEN
         return try {

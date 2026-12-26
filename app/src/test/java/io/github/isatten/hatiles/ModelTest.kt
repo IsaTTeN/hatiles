@@ -132,6 +132,36 @@ class ModelTest {
         assertEquals(R.drawable.ic_padlock_open, drawableOf(lock.copy(openImage = referenceTo(IconKind.PADLOCK)), Phase.OPEN))
     }
 
+    @Test fun blinksOnlyAfterItsTimeInTheChosenState() {
+        val garage = ButtonConfig("g", "g", IconKind.GARAGE, "cover.a", blinkWhen = setOf(Phase.OPEN), blinkAfter = 5)
+        val data = AppData(widgets = mapOf(1 to WidgetConfig(listOf(garage))), states = mapOf("cover.a" to "open"), since = mapOf("cover.a" to 1_000), offline = false)
+        assertEquals(301_000L, blinkAt(garage, data))
+        assertEquals(listOf(301_000L), blinkTimes(data))
+        assertEquals(null, blinkAt(garage, data.copy(offline = true)))
+        assertEquals(null, blinkAt(garage, data.copy(states = mapOf("cover.a" to "closed"))))
+        assertEquals(null, blinkAt(garage.copy(blinkWhen = emptySet()), data))
+        assertEquals(emptyList<Phase>(), blinkChoices(ButtonConfig("b", "b", IconKind.DOOR, "button.a")))
+    }
+
+    @Test fun doorLockCountsFromTheChangeThatMatters() {
+        val lock = ButtonConfig("n", "n", IconKind.SMART_LOCK, "lock.nuki", doorEntity = "binary_sensor.door", blinkWhen = setOf(Phase.OPEN, Phase.UNLOCKED))
+        val since = mapOf("lock.nuki" to 1_000L, "binary_sensor.door" to 9_000L)
+        fun data(door: String) = AppData(states = at("unlocked", door), since = since, offline = false)
+        assertEquals(9_000L, blinkAt(lock, data("off")))
+        assertEquals(9_000L, blinkAt(lock, data("on")))
+        assertEquals(1_000L, blinkAt(lock, data("on").copy(since = since + ("lock.nuki" to 20_000L) + ("binary_sensor.door" to 1_000L))))
+    }
+
+    @Test fun timeOfTheChangeIsKeptWhileTheStateIsTheSame() {
+        val button = ButtonConfig("g", "g", IconKind.GARAGE, "cover.a")
+        val empty = AppData(widgets = mapOf(1 to WidgetConfig(listOf(button))))
+        val first = empty.with(mapOf("cover.a" to Reading("open"), "cover.other" to Reading("open")), 10)
+        assertEquals(mapOf("cover.a" to 10L), first.since)
+        assertEquals(10L, first.with(mapOf("cover.a" to Reading("open")), 20).since["cover.a"])
+        assertEquals(20L, first.with(mapOf("cover.a" to Reading("closed")), 20).since["cover.a"])
+        assertEquals(5L, first.with(mapOf("cover.a" to Reading("open", 5)), 20).since["cover.a"])
+    }
+
     @Test fun defaultsPerDomain() {
         assertEquals("toggle", openCommand(button(IconKind.LIGHT, "light.a"))?.service)
         assertEquals("toggle", openCommand(button(IconKind.GARAGE, "cover.a"))?.service)

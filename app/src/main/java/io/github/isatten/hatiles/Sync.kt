@@ -26,6 +26,23 @@ object Sync {
             "follow-up", ExistingWorkPolicy.REPLACE, OneTimeWorkRequestBuilder<FollowUpWorker>().build(),
         )
     }
+
+    /** Looks again when a button is due to blink, so that it does it only if that is still the case. */
+    fun blinkIn(context: Context, wait: Long) {
+        WorkManager.getInstance(context).enqueueUniqueWork(
+            "blink", ExistingWorkPolicy.REPLACE,
+            OneTimeWorkRequestBuilder<BlinkWorker>().setInitialDelay(wait, TimeUnit.MILLISECONDS).build(),
+        )
+    }
+}
+
+class BlinkWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result {
+        Home.refresh()
+        Home.clock.value = System.currentTimeMillis()
+        updateWidgets(applicationContext)
+        return Result.success()
+    }
 }
 
 /** Periodic refresh; also revives the live service when Android allows it. */

@@ -38,6 +38,9 @@ data class ButtonConfig(
     val doorInverted: Boolean = false,
     /** For door locks: whether a plain tap, as in the car, opens instead of locking. */
     val tapOpens: Boolean = false,
+    /** States in which the icon blinks, once it has been [blinkAfter] minutes in them. */
+    val blinkWhen: Set<Phase> = emptySet(),
+    val blinkAfter: Int = 0,
 ) {
     /** Whether it has all it needs to be stored and used. */
     val isComplete: Boolean get() = entity.isNotEmpty() && name.isNotBlank()

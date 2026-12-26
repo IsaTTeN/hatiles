@@ -1,6 +1,8 @@
 package io.github.isatten.hatiles
 
 import java.io.IOException
+import java.time.OffsetDateTime
+import java.time.format.DateTimeParseException
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -32,11 +34,16 @@ data class Entity(val id: String, val name: String, val state: String, val featu
     val unlatches: Boolean get() = features and 1 != 0
 }
 
+/** State of an entity and when it changed to it, in epoch milliseconds; null if not told. */
+data class Reading(val state: String, val since: Long? = null)
+
+fun Map<String, Reading>.states(): Map<String, String> = mapValues { it.value.state }
+
 /** REST access to Home Assistant through the first of [bases] that answers. */
 class HaClient(private val bases: List<String>, private val token: String) {
 
     /** Reads the given entities; returns the base URL that answered along with their states. */
-    suspend fun states(ids: Collection<String>): Pair<String, Map<String, String>> = firstReachable { base ->
+    suspend fun states(ids: Collection<String>): Pair<String, Map<String, Reading>> = firstReachable { base ->
         if (ids.isEmpty()) get(base, "/api/")
         ids.associateWith { state(base, it) }
     }
@@ -85,14 +92,17 @@ class HaClient(private val bases: List<String>, private val token: String) {
         throw failure ?: IOException("No URL configured")
     }
 
-    private fun state(base: String, id: String): String {
+    private fun state(base: String, id: String): Reading {
         val (code, body) = get(base, "/api/states/$id", allowNotFound = true)
         val json = Json.parseToJsonElement(body).jsonObject
         if (code == 404) {
             if ("message" !in json) throw IOException("HTTP 404")
-            return "unavailable"
+            return Reading("unavailable")
         }
-        return json.getValue("state").jsonPrimitive.content
+        val since = (json["last_changed"] as? JsonPrimitive)?.contentOrNull?.let {
+            try { OffsetDateTime.parse(it).toInstant().toEpochMilli() } catch (_: DateTimeParseException) { null }
+        }
+        return Reading(json.getValue("state").jsonPrimitive.content, since)
     }
 
     private fun get(base: String, path: String, allowNotFound: Boolean = false): Pair<Int, String> =

@@ -26,8 +26,8 @@ class HaClientTest {
     private fun ok(body: String) = MockResponse(body = body)
 
     @Test fun readsStateFromTheLocalAddress() = runBlocking {
-        local.enqueue(ok("""{"entity_id":"cover.a","state":"open"}"""))
-        assertEquals(local.base() to mapOf("cover.a" to "open"), client().states(listOf("cover.a")))
+        local.enqueue(ok("""{"entity_id":"cover.a","state":"open","last_changed":"1970-01-01T01:00:01.500000+01:00"}"""))
+        assertEquals(local.base() to mapOf("cover.a" to Reading("open", 1_500L)), client().states(listOf("cover.a")))
         assertEquals("Bearer secret", local.takeRequest().headers["Authorization"])
         assertEquals(0, external.requestCount)
     }
@@ -40,7 +40,7 @@ class HaClientTest {
 
     @Test fun missingEntityIsUnavailable() = runBlocking {
         local.enqueue(MockResponse(code = 404, body = """{"message":"Entity not found."}"""))
-        assertEquals(mapOf("cover.a" to "unavailable"), client().states(listOf("cover.a")).second)
+        assertEquals(mapOf("cover.a" to Reading("unavailable")), client().states(listOf("cover.a")).second)
     }
 
     @Test fun reportsARejectedToken() {
@@ -76,10 +76,10 @@ class HaClientTest {
 
     @Test fun parsesSubscriptionEvents() {
         fun parse(s: String) = HaMessages.statesIn(Json.parseToJsonElement(s).jsonObject)
-        assertEquals(mapOf("cover.a" to "open"), parse("""{"id":1,"type":"event","event":{"a":{"cover.a":{"s":"open","a":{}}}}}"""))
-        assertEquals(mapOf("cover.a" to "closing"), parse("""{"event":{"c":{"cover.a":{"+":{"s":"closing","lc":1.5}}}}}"""))
-        assertEquals(emptyMap<String, String>(), parse("""{"event":{"c":{"cover.a":{"+":{"a":{"x":1}}}}}}"""))
-        assertEquals(mapOf("cover.a" to "unavailable"), parse("""{"event":{"r":["cover.a"]}}"""))
-        assertEquals(emptyMap<String, String>(), parse("""{"id":1,"type":"result","success":true}"""))
+        assertEquals(mapOf("cover.a" to Reading("open")), parse("""{"id":1,"type":"event","event":{"a":{"cover.a":{"s":"open","a":{}}}}}"""))
+        assertEquals(mapOf("cover.a" to Reading("closing", 1_500L)), parse("""{"event":{"c":{"cover.a":{"+":{"s":"closing","lc":1.5}}}}}"""))
+        assertEquals(emptyMap<String, Reading>(), parse("""{"event":{"c":{"cover.a":{"+":{"a":{"x":1}}}}}}"""))
+        assertEquals(mapOf("cover.a" to Reading("unavailable")), parse("""{"event":{"r":["cover.a"]}}"""))
+        assertEquals(emptyMap<String, Reading>(), parse("""{"id":1,"type":"result","success":true}"""))
     }
 }

@@ -38,6 +38,8 @@ data class AppData(
     /** Set until the settings change: insisting with a bad token can get the phone banned. */
     val authFailed: Boolean = false,
     val syncedAt: Long = 0,
+    /** When each of [states] changed to what it is. */
+    val since: Map<String, Long> = emptyMap(),
 ) {
     val bases: List<String> get() = listOf(localUrl, externalUrl).filter { it.isNotEmpty() }
     val configured: Boolean get() = bases.isNotEmpty() && token.isNotEmpty()
@@ -50,6 +52,12 @@ data class AppData(
     fun adopt(placed: Collection<Int>): AppData {
         val new = placed.filter { it !in widgets }.zip(spare).toMap()
         return if (new.isEmpty()) this else copy(widgets = widgets + new, spare = spare.drop(new.size))
+    }
+
+    /** The data with the states just read of the entities that are in use. */
+    fun with(readings: Map<String, Reading>, now: Long): AppData {
+        val changes = readings.mapValues { (id, new) -> new.since ?: since[id].takeIf { states[id] == new.state } ?: now }
+        return copy(states = (states + readings.states()).filterKeys(watched::contains), since = (since + changes).filterKeys(watched::contains))
     }
 
     fun button(widgetId: Int, buttonId: String?) = widgets[widgetId]?.buttons?.find { it.id == buttonId }

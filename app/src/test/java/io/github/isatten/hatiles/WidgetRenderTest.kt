@@ -13,6 +13,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.TextView
+import android.widget.ViewFlipper
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.glance.appwidget.GlanceAppWidgetManager
@@ -144,6 +145,17 @@ class WidgetRenderTest {
         assertEquals(0, Color.alpha(last.getPixel(last.width / 2, 6)))
         render("opaque", 9, 330, 400)
         assertTrue(Color.alpha(last.getPixel(last.width / 2, 6)) > 200)
+    }
+
+    @Test @Config(qualifiers = "es-xhdpi") fun onlyTheButtonThatIsDueBlinks() {
+        fun flippers(view: View): Int = (if (view is ViewFlipper) 1 else 0) +
+            if (view is ViewGroup) (0 until view.childCount).sumOf { flippers(view.getChildAt(it)) } else 0
+        // Open since 1970, so any wait is over, except for the last one, which is closed.
+        val due = buttons.take(4).map { it.copy(blinkWhen = setOf(Phase.OPEN), blinkAfter = 60) }
+        render("blink", 4, 330, 270, from = due)
+        assertEquals(2, flippers(lastRoot))
+        render("blink-none", 4, 330, 270)
+        assertEquals(0, flippers(lastRoot))
     }
 
     @Test @Config(qualifiers = "es-xhdpi") fun borrowedIconIsDrawnInEveryState() {

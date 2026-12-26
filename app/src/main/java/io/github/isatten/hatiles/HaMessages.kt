@@ -6,6 +6,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
@@ -24,16 +25,20 @@ object HaMessages {
     }.toString()
 
     /** States carried by a `subscribe_entities` event: a = added, c = changed, r = removed. */
-    fun statesIn(message: JsonObject): Map<String, String> {
+    fun statesIn(message: JsonObject): Map<String, Reading> {
         val event = message["event"] as? JsonObject ?: return emptyMap()
-        val states = mutableMapOf<String, String>()
+        val states = mutableMapOf<String, Reading>()
         (event["a"] as? JsonObject)?.forEach { (id, value) -> stateIn(value.jsonObject)?.let { states[id] = it } }
         (event["c"] as? JsonObject)?.forEach { (id, value) ->
             (value.jsonObject["+"] as? JsonObject)?.let(::stateIn)?.let { states[id] = it }
         }
-        (event["r"] as? JsonArray)?.forEach { states[(it as JsonPrimitive).content] = "unavailable" }
+        (event["r"] as? JsonArray)?.forEach { states[(it as JsonPrimitive).content] = Reading("unavailable") }
         return states
     }
 
-    private fun stateIn(o: JsonObject) = (o["s"] as? JsonPrimitive)?.contentOrNull
+    /** s = state, lc = last changed, in seconds. */
+    private fun stateIn(o: JsonObject): Reading? {
+        val state = (o["s"] as? JsonPrimitive)?.contentOrNull ?: return null
+        return Reading(state, (o["lc"] as? JsonPrimitive)?.doubleOrNull?.let { (it * 1000).toLong() })
+    }
 }

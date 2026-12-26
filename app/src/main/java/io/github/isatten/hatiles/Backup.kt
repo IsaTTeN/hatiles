@@ -180,6 +180,7 @@ object Backup {
         buttons = buttons.take(MAX_BUTTONS).map { button ->
             button.copy(
                 holdMs = button.holdMs.coerceIn(500, 5000),
+                blinkAfter = button.blinkAfter.coerceIn(0, MAX_BLINK_AFTER),
                 closedImage = button.closedImage?.takeIf(::isPicture),
                 openImage = button.openImage?.takeIf(::isPicture),
             )

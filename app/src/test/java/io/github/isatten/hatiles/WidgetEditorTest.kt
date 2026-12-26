@@ -106,6 +106,15 @@ class WidgetEditorTest {
         assertEquals(null, saved().buttons[1].openImage)
     }
 
+    @Test fun blinkingHasItsStatesAndItsWait() {
+        compose.onNodeWithText("Door B").performScrollTo().performClick()
+        compose.onNodeWithText("Only after this many minutes").assertDoesNotExist()
+        compose.onNodeWithText("Protect against accidental taps").performScrollTo()
+        compose.onAllNodesWithText("Open").onLast().performClick()
+        compose.onNodeWithText("Only after this many minutes").performScrollTo().performTextInput("10x")
+        assertEquals(setOf(Phase.OPEN) to 10, saved().buttons[1].let { it.blinkWhen to it.blinkAfter })
+    }
+
     @Test fun deletingAsksFirst() {
         compose.onNodeWithText("Door B").performScrollTo().performClick()
         compose.onNodeWithText("Delete").performScrollTo().performClick()

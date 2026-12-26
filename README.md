@@ -25,6 +25,7 @@ shows the real state of what it controls, and pressing it acts on it.
   pressed and about every 15 minutes.
 - 🎨 **Yours.** Adjustable transparency, your own images or another icon for each state,
   and drag and drop to reorder.
+- 🔔 **Blinking icons**, in the states you choose and, if you want, only after some minutes in them.
 - 👓 **Easy to read.** Three text sizes for the widgets.
 - 💾 **Backup** of the settings and images, to Downloads or the app folder.
 - 🌍 **English and Spanish.**

@@ -169,4 +169,7 @@
     <string name="theme_system">Like the phone</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
+    <string name="blink_title">Blink when it is…</string>
+    <string name="blink_after">Only after this many minutes</string>
+    <string name="blink_help">Empty, it blinks right away. The background of the icon blinks on the home screen, not in the car. Without real time, it can take 15 minutes or more to notice the change.</string>
 </resources>

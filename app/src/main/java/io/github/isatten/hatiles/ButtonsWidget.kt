@@ -4,6 +4,7 @@ import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
 import android.text.format.DateFormat
+import android.widget.RemoteViews
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -22,6 +23,7 @@ import androidx.glance.action.Action
 import androidx.glance.action.ActionParameters
 import androidx.glance.action.actionParametersOf
 import androidx.glance.action.clickable
+import androidx.glance.appwidget.AndroidRemoteViews
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
@@ -104,13 +106,14 @@ class ButtonsWidget : GlanceAppWidget() {
         provideContent {
             val data by Store.data.collectAsState()
             val notes by Home.notes.collectAsState()
-            Content(widgetId, data, notes)
+            val clock by Home.clock.collectAsState()
+            Content(widgetId, data, notes, maxOf(clock, System.currentTimeMillis()))
         }
     }
 }
 
 @Composable
-private fun Content(widgetId: Int, data: AppData, notes: Map<String, Note>) {
+private fun Content(widgetId: Int, data: AppData, notes: Map<String, Note>, now: Long) {
     val context = LocalContext.current
     val buttons = data.widgets[widgetId]?.buttons.orEmpty()
     val theme = data.widgetTheme
@@ -142,7 +145,8 @@ private fun Content(widgetId: Int, data: AppData, notes: Map<String, Note>) {
                 row.forEach { button ->
                     Cell(
                         GlanceModifier.defaultWeight().fillMaxHeight(), widgetId, button,
-                        phaseOf(button, data.states, data.offline), notes[button.id], cellWidth, cellHeight, ink, theme, scale, room,
+                        phaseOf(button, data.states, data.offline), notes[button.id],
+                        blinkAt(button, data).let { it != null && it <= now }, cellWidth, cellHeight, ink, theme, scale, room,
                     )
                 }
                 repeat(columns - row.size) { Spacer(GlanceModifier.defaultWeight()) }
@@ -181,7 +185,7 @@ private fun Footer(data: AppData, ink: Ink, scale: Float, room: Float) {
 
 @Composable
 private fun Cell(
-    modifier: GlanceModifier, widgetId: Int, button: ButtonConfig, phase: Phase, note: Note?, width: Dp, height: Dp,
+    modifier: GlanceModifier, widgetId: Int, button: ButtonConfig, phase: Phase, note: Note?, blink: Boolean, width: Dp, height: Dp,
     ink: Ink, theme: WidgetTheme, scale: Float, room: Float,
 ) {
     val context = LocalContext.current
@@ -195,6 +199,7 @@ private fun Cell(
             ),
             Alignment.Center,
         ) {
+            if (blink && note == null) AndroidRemoteViews(RemoteViews(context.packageName, R.layout.blink), GlanceModifier.fillMaxSize())
             Image(
                 imageOf(button, phase)?.let { Images.load(context, it, Images.SMALL) }?.let(::ImageProvider)
                     ?: ImageProvider(drawableOf(button, phase)),

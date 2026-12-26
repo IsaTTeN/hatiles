@@ -169,4 +169,7 @@
     <string name="theme_system">Como el móvil</string>
     <string name="theme_light">Claro</string>
     <string name="theme_dark">Oscuro</string>
+    <string name="blink_title">Parpadear cuando está…</string>
+    <string name="blink_after">Solo si lleva así más de (minutos)</string>
+    <string name="blink_help">Si lo dejas vacío, parpadea enseguida. Parpadea el fondo del icono en la pantalla de inicio, no en el coche. Sin tiempo real, puede tardar 15 minutos o más en enterarse del cambio.</string>
 </resources>

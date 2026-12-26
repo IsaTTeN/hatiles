@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -28,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 
@@ -58,6 +60,7 @@ fun ButtonEditor(button: ButtonConfig, entities: List<Entity>?, onChange: (Butto
     if (button.entity.isNotEmpty() && (!button.doorLock || button.lockEntity == null || button.stateEntity != null)) {
         StateSource(button, onChange) { picking = Role.STATE }
     }
+    BlinkOptions(button, onChange)
     HoldOptions(button, onChange)
     if (button.doorLock) TapAction(button, onChange)
     Toggle(stringResource(R.string.car), button.car) { onChange(button.copy(car = it)) }
@@ -180,6 +183,30 @@ private fun StateSource(button: ButtonConfig, onChange: (ButtonConfig) -> Unit, 
     EntityField(stringResource(R.string.state_entity), source, onPick)
     if (button.watched == null) Text(stringResource(R.string.state_none_help), style = MaterialTheme.typography.bodySmall)
     else Toggle(stringResource(R.string.inverted), button.inverted) { onChange(button.copy(inverted = it)) }
+}
+
+@Composable
+private fun BlinkOptions(button: ButtonConfig, onChange: (ButtonConfig) -> Unit) {
+    val choices = blinkChoices(button)
+    if (choices.isEmpty()) return
+    Text(stringResource(R.string.blink_title), style = MaterialTheme.typography.titleMedium)
+    Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
+        choices.forEach { phase ->
+            val chosen = phase in button.blinkWhen
+            FilterChip(
+                chosen, { onChange(button.copy(blinkWhen = if (chosen) button.blinkWhen - phase else button.blinkWhen + phase)) },
+                { Text(stringResource(labelOf(button.icon, phase)!!)) },
+            )
+        }
+    }
+    if (choices.none(button.blinkWhen::contains)) return
+    OutlinedTextField(
+        if (button.blinkAfter == 0) "" else button.blinkAfter.toString(),
+        { text -> onChange(button.copy(blinkAfter = (text.filter(Char::isDigit).take(4).toIntOrNull() ?: 0).coerceAtMost(MAX_BLINK_AFTER))) },
+        Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.blink_after)) }, placeholder = { Text("0") }, singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+    )
+    Text(stringResource(R.string.blink_help), style = MaterialTheme.typography.bodySmall)
 }
 
 @Composable
