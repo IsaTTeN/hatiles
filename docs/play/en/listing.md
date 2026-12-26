@@ -9,7 +9,7 @@ Home Assistant widgets for your garage, doors, locks and lights
 ## Full description
 
 ```
-HAtiles puts your garage, doors, locks and lights on the home screen of your phone. Each icon shows the real state of what it controls, and pressing it acts on it.
+HAtiles puts your garage, doors, locks, alarm and lights on the home screen of your phone. Each icon shows the real state of what it controls, and pressing it acts on it.
 
 You need your own Home Assistant server and a long-lived access token.
 
@@ -37,7 +37,9 @@ ICONS THAT BLINK
 • Right away, or only after the minutes you set.
 
 ANDROID AUTO
-• The same buttons on the car screen, with a single tap.
+• The same buttons on the car screen, with a single tap. An alarm only shows its state.
+• Choose which buttons are on the phone, in the car or in both.
+• A notice in the car when you get home, as told by your Home Assistant.
 
 STATES YOU CAN TRUST
 • Optional real-time updates.

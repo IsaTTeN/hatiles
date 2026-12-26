@@ -9,7 +9,7 @@ Widgets de Home Assistant para tu garaje, puertas, cerraduras y luces
 ## Full description
 
 ```
-HAtiles pone tu garaje, tus puertas, tus cerraduras y tus luces en la pantalla de inicio del móvil. Cada icono muestra el estado real de lo que controla, y al pulsarlo actúa.
+HAtiles pone tu garaje, tus puertas, tus cerraduras, tu alarma y tus luces en la pantalla de inicio del móvil. Cada icono muestra el estado real de lo que controla, y al pulsarlo actúa.
 
 Necesitas tener tu propio servidor de Home Assistant y un token de acceso de larga duración.
 
@@ -37,7 +37,9 @@ ICONOS QUE PARPADEAN
 • Enseguida, o solo pasados los minutos que indiques.
 
 ANDROID AUTO
-• Los mismos botones en la pantalla del coche, con un solo toque.
+• Los mismos botones en la pantalla del coche, con un solo toque. La alarma solo muestra su estado.
+• Elige qué botones salen en el teléfono, en el coche o en los dos.
+• Aviso en el coche al llegar a casa, según tu Home Assistant.
 
 ESTADOS FIABLES
 • Actualización en tiempo real opcional.

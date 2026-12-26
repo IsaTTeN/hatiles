@@ -10,7 +10,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-blue" alt="GPL-3.0 license"></a>
 </p>
 
-**HAtiles** puts your garage, doors, locks and lights on the home screen of your phone. Each icon
+**HAtiles** puts your garage, doors, locks, alarm and lights on the home screen of your phone. Each icon
 shows the real state of what it controls, and pressing it acts on it.
 
 <p align="center">
@@ -67,6 +67,15 @@ What changed in each one is in the [changelog](CHANGELOG.md).
 > For a smart lock, choose the *Smart lock* icon and, if you have one, its *Door sensor*. Without it,
 > the app knows about the key but not whether the door is open.
 
+> [!TIP]
+> For an alarm, just choose its `alarm_control_panel`. HAtiles asks for a code only if the panel does,
+> and offers the ways to arm that it has. If yours has no code, turn on *Ask for your fingerprint or
+> PIN to disarm*: it protects the button, not the panel, which Home Assistant still disarms without one.
+
+> [!NOTE]
+> *Empty widget* deletes the buttons of a widget. To take the widget itself off the home screen, hold
+> it there and drag it to *Remove*: Android does not let apps do it.
+
 ### Android Auto
 
 Android Auto only lists this kind of app in a real car if it was installed from Google Play, so it
@@ -79,8 +88,11 @@ to open the door, and an alarm only shows its state. Each button can be shown on
 
 No app can open by itself in Android Auto, but HAtiles can show a **notice when you arrive**, and
 tapping it opens your buttons. It does not use your location: choose a person or a helper of Home
-Assistant and the state that means you are there. It needs real time and an external URL. For
-example, this automation turns on a helper around home:
+Assistant and the state that means you are there. It needs real time and an external URL.
+
+For example, create a zone of some 500 m around home (`zone.near_home`) and a *Toggle* helper
+(`input_boolean.near_home`), which you then choose in HAtiles with the state `on`. This automation
+turns the helper on and off:
 
 ```yaml
 alias: Near home
@@ -106,6 +118,8 @@ mode: queued
 
 - **Every action is sent once** and never retried: repeating a toggle would undo it.
 - **A state that is not known is shown as such**, with a “?”, instead of the last one seen.
+- **An alarm is never disarmed with a plain tap** from the widget, nor from the car.
+- **Alarm codes are not stored.** They are typed each time and go only to your Home Assistant.
 - **The token is encrypted** with a key of the Android Keystore and left out of the backups, which are not encrypted.
 - **The local URL is tried first on any network.** Over plain `http`, a server at that same address
   on another Wi-Fi could capture the token. If that worries you, use only an `https` URL.
