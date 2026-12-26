@@ -13,19 +13,28 @@
 **HAtiles** puts your garage, doors, locks and lights on the home screen of your phone. Each icon
 shows the real state of what it controls, and pressing it acts on it.
 
+<p align="center">
+  <img src="docs/play/en/screenshot-1.png" width="24%" alt="A widget with nine buttons">
+  <img src="docs/play/en/screenshot-2.png" width="24%" alt="Holding a button to confirm">
+  <img src="docs/play/en/screenshot-3.png" width="24%" alt="The window of a smart lock">
+  <img src="docs/play/en/screenshot-5.png" width="24%" alt="Arranging the buttons of a widget">
+</p>
+
 ## ✨ Features
 
 - 🧩 **Up to nine buttons per widget**, three per row, and as many widgets as you want.
 - ⏱️ **Hold to confirm.** Protected buttons open a window with a ring that fills while you hold it,
   so nothing opens by accident from a pocket.
 - 🔐 **Made for smart locks.** Locked, closed but unlocked, and open are three different states, the
-  last one from an optional door sensor. Open the door or unlock it by holding; lock it with a tap.
+  last one from an optional door sensor. Open the door or unlock it by holding; lock it with a tap,
+  which is refused while the door is open.
+- 🔔 **Blinking icons.** Choose the states that deserve attention and, if you want, for how many
+  minutes: a garage left open, a door nobody locked.
 - 🚗 **Android Auto.** The same buttons on the car screen, with a single tap.
 - ⚡ **Real time**, optionally, through a permanent connection. Otherwise the widgets refresh when
-  pressed and about every 15 minutes.
-- 🎨 **Yours.** Adjustable transparency, your own images or another icon for each state,
-  and drag and drop to reorder.
-- 🔔 **Blinking icons**, in the states you choose and, if you want, only after some minutes in them.
+  pressed and about every 15 minutes, so blinking can start late.
+- 🎨 **Yours.** Light or dark background, adjustable transparency, and another icon or your own image
+  for each state. Drag the buttons to reorder them; changes are saved as you make them.
 - 👓 **Easy to read.** Three text sizes for the widgets.
 - 💾 **Backup** of the settings and images, to Downloads or the app folder.
 - 🌍 **English and Spanish.**
@@ -33,14 +42,15 @@ shows the real state of what it controls, and pressing it acts on it.
 ## 🖼️ Icons
 
 <p align="center">
-  <img src="docs/icons.png" alt="The built-in icons, off and on">
+  <img src="docs/icons.png" alt="The thirteen built-in icons, closed or off and open or on">
 </p>
 
 ## 🚀 Getting started
 
 Download the APK from the [latest release](https://github.com/IsaTTeN/hatiles/releases/latest) and
 open it on your phone (Android 12 or later). Android asks for permission to install apps from
-that source.
+that source. The app does not update itself: later versions install over it and keep your settings.
+What changed in each one is in the [changelog](CHANGELOG.md).
 
 1. In Home Assistant, create a long-lived access token: your profile › *Security*.
 2. Open HAtiles, enter the URL and the token, and tap **Save and test**.
@@ -50,11 +60,19 @@ that source.
 > If a relay (`switch`) drives your garage, also choose the sensor that knows whether it is open,
 > under *State shown by the icon*. A relay that is off says nothing about the door.
 
+> [!TIP]
+> For a smart lock, choose the *Smart lock* icon and, if you have one, its *Door sensor*. Without it,
+> the app knows about the key but not whether the door is open.
+
 ### Android Auto
 
-Android Auto only lists this kind of app in a real car if it was installed from Google Play; an
-internal test track is enough. To try it without a car, use the
+Android Auto only lists this kind of app in a real car if it was installed from Google Play, so it
+will not appear there with the APK of this page. If you build it yourself, an internal test track of
+your own is enough. To try it without a car, use the
 [Desktop Head Unit](https://developer.android.com/training/cars/testing/dhu).
+
+Buttons act there with a single tap, without holding. A smart lock locks, unless you set its button
+to open the door, and any button can be left out of the car.
 
 ## 🛡️ Safety
 
@@ -79,9 +97,11 @@ pictures in `app/build/widget-*.png`.
 | `Store` | Everything that is saved, in memory and on disk |
 | `HaClient`, `HaMessages` | REST and WebSocket access to Home Assistant |
 | `Home`, `Sync`, `LiveService` | Reading states and running actions: on demand, periodically and in real time |
-| `ButtonsWidget` | The widget (Glance) |
+| `Blink` | When an icon has to start blinking |
+| `ButtonsWidget`, `WidgetColors` | The widget (Glance) |
 | `ConfirmActivity`, `Circles` | The window with the ring |
 | `MainActivity`, `WidgetConfigActivity`, `ButtonEditor`… | Settings (Compose) |
+| `Images`, `PicturePicker` | Uploaded images and the choice of picture for each state |
 | `Backup` | Saving and restoring the settings |
 | `CarService` | Android Auto |
 
@@ -100,6 +120,8 @@ Release builds are signed with a key that is not in the repository. Its `keystor
 ```sh
 ./gradlew assembleRelease -Psigning=/path/to/keystore.properties
 ```
+
+For Google Play, use `bundleRelease` instead. The texts and pictures of its listing are in `docs/play`.
 
 ## 📄 License
 

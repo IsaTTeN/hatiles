@@ -16,7 +16,7 @@ Necesitas tener tu propio servidor de Home Assistant y un token de acceso de lar
 WIDGETS A TU GUSTO
 • Hasta nueve botones por widget y todos los widgets que quieras.
 • Iconos de garajes, puertas, cerraduras, candados, luces, interruptores, ordenador y televisión.
-• También puedes usar tus propias imágenes.
+• Usa otro icono o una imagen tuya para cada estado.
 • Fondo claro u oscuro, transparencia ajustable y tres tamaños de texto.
 • Arrastra los botones para ordenarlos.
 
@@ -27,6 +27,10 @@ SIN TOQUES ACCIDENTALES
 PENSADA PARA CERRADURAS INTELIGENTES
 • Distingue entre llave echada, cerrada sin llave y abierta, con un sensor de puerta opcional.
 • Mantén pulsado para abrir la puerta o quitar la llave; échala con un toque.
+
+ICONOS QUE PARPADEAN
+• Elige los estados que merecen atención: un garaje abierto, una puerta sin llave.
+• Enseguida, o solo pasados los minutos que indiques.
 
 ANDROID AUTO
 • Los mismos botones en la pantalla del coche, con un solo toque.

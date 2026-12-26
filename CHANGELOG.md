@@ -1,0 +1,42 @@
+# Changelog
+
+Versions marked with 📦 can be downloaded from the
+[releases](https://github.com/IsaTTeN/hatiles/releases); the others are steps between them.
+
+## 0.10.3 (2026-12-26) 📦
+
+- Fixed: the confirmation window opens in black right away, instead of turning from grey to black.
+
+## 0.10.2 (2026-12-26) 📦
+
+- Changed: a back arrow replaces the *Done* buttons, since changes are saved as they are made.
+
+## 0.10.1 (2026-12-26)
+
+- Removed: the arrows that moved a button. Drag it instead.
+
+## 0.10.0 (2026-12-26)
+
+- Added: icons can blink in the states you choose, right away or after some minutes in them.
+
+## 0.9.1 (2026-12-26)
+
+- Fixed: when opening a smart lock, the window shows the door chosen for its open state.
+- Fixed: a lock or padlock chosen as the open picture of a smart lock was ignored.
+
+## 0.9.0 (2026-12-25)
+
+- Added: the picture of each state can be another icon of the app, besides an uploaded image.
+
+## 0.8.4 (2026-12-25) 📦
+
+First public release.
+
+- Widgets with up to nine buttons for garages, doors, locks, lights, switches, computers and
+  televisions, with icons that show the real state.
+- Hold to confirm, for the buttons you want to protect.
+- Smart locks with three states: locked, closed but unlocked, and open.
+- Android Auto, with a single tap.
+- Optional real time through a permanent connection.
+- Adjustable transparency, light or dark background, three text sizes and uploaded images.
+- Backup and restore, in English and Spanish.
