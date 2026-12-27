@@ -267,6 +267,7 @@
     <string name="category_climate">Clima y agua</string>
     <string name="category_media">Multimedia</string>
     <string name="category_energy">Luz y energía</string>
+    <string name="category_apps">Aplicaciones</string>
     <string name="suggested">Sugeridos</string>
     <string name="search_icon">Buscar icono</string>
     <string name="no_icons">Ningún icono coincide.</string>

@@ -3,6 +3,10 @@
 Versions marked with 📦 can be downloaded from the
 [releases](https://github.com/IsaTTeN/hatiles/releases); the others are steps between them.
 
+## 0.19.2 (2026-12-27) 📦
+
+- Changed: the icon of Home Assistant is in a section of its own, *Apps*, instead of *Multimedia*.
+
 ## 0.19.1 (2026-12-27)
 
 - Fixed: the button of Home Assistant turned orange for updates that Home Assistant tells of but cannot

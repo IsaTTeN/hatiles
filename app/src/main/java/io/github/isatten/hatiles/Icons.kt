@@ -14,7 +14,7 @@ enum class Family {
 /** Where to look for an icon, in the order shown. */
 enum class Category(@param:StringRes val label: Int) {
     DOORS(R.string.category_doors), SECURITY(R.string.category_security), APPLIANCES(R.string.category_appliances),
-    CLIMATE(R.string.category_climate), MEDIA(R.string.category_media), ENERGY(R.string.category_energy),
+    CLIMATE(R.string.category_climate), MEDIA(R.string.category_media), ENERGY(R.string.category_energy), APPS(R.string.category_apps),
 }
 
 /** The built-in icons, drawn by `tools/Icons.java`. Their names are stored: do not rename them. */
@@ -109,16 +109,16 @@ enum class IconKind(
     CONSOLE(Family.POWER, Category.MEDIA, R.string.icon_console, R.drawable.ic_console_closed, R.drawable.ic_console_open),
     PROJECTOR(Family.POWER, Category.MEDIA, R.string.icon_projector, R.drawable.ic_projector_closed, R.drawable.ic_projector_open),
     COMPUTER(Family.POWER, Category.MEDIA, R.string.icon_computer, R.drawable.ic_computer_closed, R.drawable.ic_computer_open),
-    HOME_ASSISTANT(
-        Family.POWER, Category.MEDIA, R.string.home_assistant, R.drawable.ic_home_assistant_closed, R.drawable.ic_home_assistant_open,
-        moving = R.drawable.ic_home_assistant_moving,
-    ),
     LIGHT(Family.POWER, Category.ENERGY, R.string.icon_light, R.drawable.ic_light_closed, R.drawable.ic_light_open),
     FLOOR_LAMP(Family.POWER, Category.ENERGY, R.string.icon_floor_lamp, R.drawable.ic_floor_lamp_closed, R.drawable.ic_floor_lamp_open),
     LED_STRIP(Family.POWER, Category.ENERGY, R.string.icon_led_strip, R.drawable.ic_led_strip_closed, R.drawable.ic_led_strip_open),
     SWITCH(Family.POWER, Category.ENERGY, R.string.icon_switch, R.drawable.ic_switch_closed, R.drawable.ic_switch_open),
     PLUG(Family.POWER, Category.ENERGY, R.string.icon_plug, R.drawable.ic_plug_closed, R.drawable.ic_plug_open),
     CAR_CHARGER(Family.POWER, Category.ENERGY, R.string.icon_car_charger, R.drawable.ic_car_charger_closed, R.drawable.ic_car_charger_open),
+    HOME_ASSISTANT(
+        Family.POWER, Category.APPS, R.string.home_assistant, R.drawable.ic_home_assistant_closed, R.drawable.ic_home_assistant_open,
+        moving = R.drawable.ic_home_assistant_moving,
+    ),
 }
 
 /** The icons that suit a kind of entity, the most likely first; none if it can be anything. */

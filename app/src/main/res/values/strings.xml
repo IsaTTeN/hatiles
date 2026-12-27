@@ -268,6 +268,7 @@
     <string name="category_climate">Climate and water</string>
     <string name="category_media">Multimedia</string>
     <string name="category_energy">Light and power</string>
+    <string name="category_apps">Apps</string>
     <string name="suggested">Suggested</string>
     <string name="search_icon">Search icon</string>
     <string name="no_icons">No icon matches.</string>

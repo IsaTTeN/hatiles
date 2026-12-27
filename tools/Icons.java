@@ -947,8 +947,8 @@ public class Icons {
             {"padlock", "Padlock"}, {"shield", "Alarm"}, {"alarm_panel", "Alarm keypad"}, {"siren", "Siren"}, {"camera", "Camera"}, {"motion", "Motion"},
             {"washer", "Washing machine"}, {"dryer", "Dryer"}, {"dishwasher", "Dishwasher"}, {"fridge", "Fridge"}, {"oven", "Oven"}, {"coffee", "Coffee maker"},
             {"vacuum", "Robot vacuum"}, {"water_heater", "Water heater"}, {"air_conditioner", "Air conditioner"}, {"radiator", "Radiator"}, {"fan", "Fan"}, {"sprinkler", "Irrigation"},
-            {"tv", "Television"}, {"speakers", "Speakers"}, {"soundbar", "Sound bar"}, {"console", "Game console"}, {"projector", "Projector"}, {"computer", "Computer"}, {"home_assistant", "Home Assistant"},
-            {"light", "Light"}, {"floor_lamp", "Floor lamp"}, {"led_strip", "LED strip"}, {"switch", "Switch"}, {"plug", "Plug"}, {"car_charger", "Car charger"}};
+            {"tv", "Television"}, {"speakers", "Speakers"}, {"soundbar", "Sound bar"}, {"console", "Game console"}, {"projector", "Projector"}, {"computer", "Computer"},
+            {"light", "Light"}, {"floor_lamp", "Floor lamp"}, {"led_strip", "LED strip"}, {"switch", "Switch"}, {"plug", "Plug"}, {"car_charger", "Car charger"}, {"home_assistant", "Home Assistant"}};
 
         StringBuilder b = new StringBuilder();
         for (int i = 0; i < names.length; i++) {

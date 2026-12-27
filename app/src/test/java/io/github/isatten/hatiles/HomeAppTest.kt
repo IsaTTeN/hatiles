@@ -10,6 +10,7 @@ import android.content.pm.PackageInfo
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.Rect
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -154,6 +155,7 @@ class HomeAppTest {
         compose.onNodeWithText("Add").performScrollTo().performClick()
         compose.onNodeWithText("Change icon").performScrollTo().performClick()
         compose.onNodeWithText("Search icon").performTextInput("assistant")
+        compose.onAllNodesWithText("Apps").assertCountEquals(2)
         compose.onAllNodesWithText("Home Assistant").onFirst().performClick()
         compose.waitForIdle()
         val saved = Store.data.value.widgets.getValue(7).buttons.single()
