@@ -81,7 +81,18 @@ What changed in each one is in the [changelog](CHANGELOG.md).
 
 > [!TIP]
 > To be told when the washing machine is done, choose the sensor with its state and make the button
-> blink when it is *Finished*. Behind a smart plug, HAtiles only knows whether the plug is on.
+> blink when it is *Finished*. Behind a smart plug, HAtiles only knows whether the plug is on,
+> unless you [make a sensor from its power](docs/home-assistant.md#8-a-washing-machine-behind-a-smart-plug).
+
+### Examples for Home Assistant
+
+The [guide with examples](docs/home-assistant.md) has automations and settings ready to copy:
+
+- An alarm that turns red, the sensors that set it off and a siren that stops when it is disarmed.
+- Icons that blink only while you are out, nobody is home, or someone is far from home.
+- A notice in the car when you arrive.
+- A washing machine behind a smart plug that tells when it is done.
+- What to look at when something does not work.
 
 ### Android Auto
 
@@ -97,29 +108,8 @@ No app can open by itself in Android Auto, but HAtiles can show a **notice when 
 tapping it opens your buttons. It does not use your location: choose a person or a helper of Home
 Assistant and the state that means you are there. It needs real time and an external URL.
 
-For example, create a zone of some 500 m around home (`zone.near_home`) and a *Toggle* helper
-(`input_boolean.near_home`), which you then choose in HAtiles with the state `on`. This automation
-turns the helper on and off:
-
-```yaml
-alias: Near home
-triggers:
-  - trigger: zone
-    entity_id: person.me
-    zone: zone.near_home
-    event: enter
-    id: "on"
-  - trigger: zone
-    entity_id: person.me
-    zone: zone.near_home
-    event: leave
-    id: "off"
-actions:
-  - action: "input_boolean.turn_{{ trigger.id }}"
-    target:
-      entity_id: input_boolean.near_home
-mode: queued
-```
+The [examples for Home Assistant](docs/home-assistant.md#7-a-notice-in-the-car-when-arriving) tell how to
+set it up, with a zone around home, a helper and an automation.
 
 ## 🛡️ Safety
 

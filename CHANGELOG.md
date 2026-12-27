@@ -3,12 +3,13 @@
 Versions marked with 📦 can be downloaded from the
 [releases](https://github.com/IsaTTeN/hatiles/releases); the others are steps between them.
 
-## 0.16.0 (2026-12-27)
+## 0.16.0 (2026-12-27) 📦
 
 - Changed: each state in which an icon blinks has its own minutes and its own condition. For example,
   an alarm that goes off blinks at once and always, and a disarmed one only while you are out.
 - Settings and backups of older versions are converted: every state keeps what it had, except that
   of an alarm going off, which no longer waits for anything.
+- Added: a [guide](docs/home-assistant.md) with examples of automations and settings for Home Assistant.
 
 ## 0.15.0 (2026-12-27)
 
