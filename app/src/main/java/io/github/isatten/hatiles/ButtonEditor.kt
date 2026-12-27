@@ -40,14 +40,19 @@ private val DOOR_SENSORS = setOf("binary_sensor", "cover", "input_boolean")
 
 /**
  * Form to edit a button, laid out by the column it is called from. It stores nothing: every
- * change goes to [onChange]. While [entities] is null they are still loading.
+ * change goes to [onChange]. While [entities] is null they are still loading. A button being added
+ * chooses its icon first; one that already exists just shows its pictures, to change any of them.
  */
 @Composable
-fun ButtonEditor(button: ButtonConfig, entities: List<Entity>?, onChange: (ButtonConfig) -> Unit) {
+fun ButtonEditor(button: ButtonConfig, isNew: Boolean, entities: List<Entity>?, onChange: (ButtonConfig) -> Unit) {
     var picking by remember { mutableStateOf<Role?>(null) }
 
-    IconPicker(button, onChange)
-    OwnImages(button, onChange)
+    if (isNew) {
+        IconPicker(button, onChange)
+        OwnImages(button, onChange)
+    } else {
+        StateIcons(button, onChange)
+    }
     if (button.alarm) AlarmActions(button, entities, onChange) { picking = it }
     else if (button.doorLock) DoorLockActions(button, entities, onChange) { picking = it }
     else if (!button.viewOnly && button.icon.family == Family.LOCK || isLock(button.entity)) LockActions(button, entities, onChange) { picking = it }

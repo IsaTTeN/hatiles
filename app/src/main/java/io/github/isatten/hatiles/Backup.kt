@@ -186,6 +186,7 @@ object Backup {
                 blinkAfter = button.blinkAfter.coerceIn(0, MAX_BLINK_AFTER),
                 closedImage = button.closedImage?.takeIf(::isPicture),
                 openImage = button.openImage?.takeIf(::isPicture),
+                unlockedImage = button.unlockedImage?.takeIf(::isPicture),
             )
         },
     )

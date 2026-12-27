@@ -118,6 +118,25 @@ class ModelTest {
         assertEquals(R.drawable.ic_door_open, drawableOf(padlock, Phase.OPEN))
     }
 
+    @Test fun changingOneStateLeavesTheOthersAsTheyWere() {
+        val states = listOf(Phase.CLOSED, Phase.UNLOCKED, Phase.OPEN)
+        val pictures = listOf(null, "x.png", "icon:DOOR_WOOD", "icon:PADLOCK", "icon:GONE")
+        // An icon that no longer exists is not a picture: it falls back to that of the button.
+        fun shown(button: ButtonConfig, phase: Phase) = imageOf(button, phase)?.takeIf { it.endsWith(".png") } ?: drawableOf(button, phase)
+        for (closed in pictures) for (open in pictures) for (unlocked in pictures) {
+            val lock = ButtonConfig("a", "a", IconKind.SMART_LOCK, "lock.a", closedImage = closed, openImage = open, unlockedImage = unlocked)
+            for (changed in states) for (picture in listOf(null, "y.png", "icon:WINDOW")) {
+                val after = withPicture(lock, changed, picture)
+                assertEquals(picture != null, hasOwnPicture(after, changed))
+                for (other in states - changed) assertEquals("$lock $changed $picture", shown(lock, other), shown(after, other))
+                if (picture == null) assertEquals(drawableOf(IconKind.SMART_LOCK, changed), shown(after, changed))
+            }
+        }
+        val plain = ButtonConfig("a", "a", IconKind.DOOR, "cover.a")
+        assertEquals(plain, withPicture(withPicture(plain, Phase.CLOSED, "x.png"), Phase.CLOSED, null))
+        assertEquals(setOf("x.png"), listOf("x.png", null).mapNotNull { withPicture(plain, Phase.CLOSED, it).closedImage }.toSet())
+    }
+
     @Test fun lockWindowOpensTheDoorTheUserChose() {
         val lock = ButtonConfig("a", "a", IconKind.SMART_LOCK, "lock.a")
         fun shown(button: ButtonConfig, phase: Phase) = forWindow(button).let { imageOf(it, phase) ?: drawableOf(it, phase) }

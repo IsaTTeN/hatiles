@@ -151,7 +151,7 @@ pictures in `app/build/`.
 | `ConfirmActivity`, `Circles` | The window with the ring |
 | `MainActivity`, `WidgetConfigActivity`, `ButtonEditor`… | Settings (Compose) |
 | `Alarm`, `AlarmWindow`, `PhoneLock` | Alarms, their window and the fingerprint or PIN |
-| `Images`, `IconChooser` | Uploaded images, and the choice of an icon with its search and suggestions |
+| `Images`, `OwnImages`, `IconChooser` | Uploaded images, the pictures of each state, and the choice of an icon with its search and suggestions |
 | `Backup` | Saving and restoring the settings |
 | `CarService` | Android Auto |
 | `Arrival`, `ArrivalCard` | The notice in the car when arriving |

@@ -106,6 +106,8 @@ private fun WidgetEditor(initial: WidgetConfig, onChange: (WidgetConfig) -> Unit
     val resources = LocalResources.current
     var config by rememberSaveable(stateSaver = configSaver) { mutableStateOf(initial) }
     var editing by rememberSaveable(stateSaver = buttonSaver) { mutableStateOf<ButtonConfig?>(null) }
+    // Decided on opening it, so that the form does not change while a button is being added.
+    var isNew by rememberSaveable { mutableStateOf(false) }
     var entities by remember { mutableStateOf<List<Entity>?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var attempt by remember { mutableIntStateOf(0) }
@@ -153,11 +155,14 @@ private fun WidgetEditor(initial: WidgetConfig, onChange: (WidgetConfig) -> Unit
             val button = editing
             if (button == null) {
                 if (config.buttons.isEmpty()) SpareWidgets { set(it) }
-                Grid(config, onChange = ::set, onEdit = { editing = it })
+                Grid(config, onChange = ::set, onEdit = { button ->
+                    isNew = config.buttons.none { it.id == button.id }
+                    editing = button
+                })
             } else {
                 BackHandler { editing = null }
                 ButtonEditor(
-                    button, entities,
+                    button, isNew, entities,
                     onChange = { changed ->
                         editing = changed
                         // Kept as a draft until it can work; from then on, stored as it is edited.

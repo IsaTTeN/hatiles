@@ -154,8 +154,44 @@ fun referenceTo(icon: IconKind) = BUILT_IN + icon.name
 fun builtInOf(picture: String?): IconKind? =
     picture?.takeIf { it.startsWith(BUILT_IN) }?.let { name -> IconKind.entries.find { it.name == name.removePrefix(BUILT_IN) } }
 
-private fun chosenPicture(button: ButtonConfig, phase: Phase): String? =
-    if (phase == Phase.OPEN) button.openImage ?: button.closedImage else button.closedImage
+private fun chosenPicture(button: ButtonConfig, phase: Phase): String? = when (phase) {
+    Phase.OPEN -> button.openImage
+    Phase.UNLOCKED -> button.unlockedImage
+    else -> null
+} ?: button.closedImage
+
+/** The states of a button that have a picture of their own. */
+fun picturedStates(button: ButtonConfig): List<Phase> =
+    if (button.doorLock) listOf(Phase.CLOSED, Phase.UNLOCKED, Phase.OPEN) else listOf(Phase.CLOSED, Phase.OPEN)
+
+/** What is drawn in a state, whether it was chosen for it or not, as it would be stored. */
+private fun pictureIn(button: ButtonConfig, phase: Phase): String {
+    val own = referenceTo(button.icon)
+    val picture = chosenPicture(button, phase) ?: return own
+    if (!picture.startsWith(BUILT_IN)) return picture
+    val icon = builtInOf(picture) ?: return own
+    val keepsDoor = phase == Phase.OPEN && button.doorLock && button.openImage == null && icon.family == Family.LOCK
+    return if (keepsDoor) own else picture
+}
+
+/** The built-in icon a state is drawn with, or null if it is an uploaded picture. */
+fun iconIn(button: ButtonConfig, phase: Phase): IconKind? = builtInOf(pictureIn(button, phase))
+
+/** Whether a state is drawn with something else than the icon of the button. */
+fun hasOwnPicture(button: ButtonConfig, phase: Phase) = pictureIn(button, phase) != referenceTo(button.icon)
+
+/** Changes the picture of one state and of no other; null brings back that of the icon. */
+fun withPicture(button: ButtonConfig, phase: Phase, picture: String?): ButtonConfig {
+    val own = referenceTo(button.icon)
+    val pictures = picturedStates(button).associateWith { if (it == phase) picture ?: own else pictureIn(button, it) }
+    val closed = pictures.getValue(Phase.CLOSED).takeIf { it != own }
+    // The other states follow the closed one unless told otherwise, so then they have to be told.
+    fun other(state: Phase) = pictures[state]?.takeIf { closed != null || it != own }
+    return button.copy(closedImage = closed, openImage = other(Phase.OPEN), unlockedImage = other(Phase.UNLOCKED))
+}
+
+/** Gives every state the drawings of an icon, forgetting any picture chosen before. */
+fun withIcon(button: ButtonConfig, icon: IconKind) = button.copy(icon = icon, closedImage = null, openImage = null, unlockedImage = null)
 
 /** Name of the uploaded picture to draw, if any. */
 fun imageOf(button: ButtonConfig, phase: Phase): String? = chosenPicture(button, phase)?.takeIf { builtInOf(it) == null }
@@ -169,6 +205,7 @@ fun imageOf(button: ButtonConfig, phase: Phase): String? = chosenPicture(button,
 fun drawableOf(button: ButtonConfig, phase: Phase): Int {
     val icon = builtInOf(chosenPicture(button, phase)) ?: return drawableOf(button.icon, phase)
     return when {
+        icon == button.icon -> drawableOf(icon, phase)
         phase == Phase.UNLOCKED && icon.family != Family.LOCK -> icon.closed
         phase == Phase.OPEN && icon.family == Family.LOCK -> if (button.doorLock && button.openImage == null) button.icon.open else icon.unlocked
         else -> drawableOf(icon, phase)
@@ -181,6 +218,7 @@ fun drawableOf(button: ButtonConfig, phase: Phase): Int {
  */
 fun forWindow(button: ButtonConfig): ButtonConfig = if (!button.doorLock) button else button.copy(
     closedImage = null,
+    unlockedImage = null,
     openImage = button.openImage ?: button.closedImage?.takeIf { builtInOf(it)?.family == Family.BARRIER },
 )
 

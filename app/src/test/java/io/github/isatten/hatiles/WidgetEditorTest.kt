@@ -5,6 +5,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -97,14 +98,28 @@ class WidgetEditorTest {
         assertEquals(true, Store.data.value.widgets.getValue(8).buttons.single().tapOpens)
     }
 
-    @Test fun pictureCanBeAnotherIconAndBeRemoved() {
+    @Test fun oneStateCanHaveAnotherIconAndLoseIt() {
         compose.onNodeWithText("Door B").performScrollTo().performClick()
-        compose.onAllNodesWithText("Change image").onLast().performScrollTo().performClick()
+        compose.onNodeWithText("Change icon").assertDoesNotExist()
+        compose.onNodeWithText("Remove").assertDoesNotExist()
+        compose.onAllNodesWithText("Change").onLast().performScrollTo().performClick()
         compose.onNodeWithText("Upload an image from the phone").assertIsDisplayed()
+        compose.onNodeWithText("Only “Open”").performClick()
         compose.onAllNodesWithText("Swing garage").onLast().performClick()
-        assertEquals(null to "icon:GATE", saved().buttons[1].let { it.closedImage to it.openImage })
+        assertEquals(Triple(IconKind.DOOR, null, "icon:GATE"), saved().buttons[1].let { Triple(it.icon, it.closedImage, it.openImage) })
         compose.onNodeWithText("Remove").performScrollTo().performClick()
         assertEquals(null, saved().buttons[1].openImage)
+    }
+
+    @Test fun changingAllTheStatesForgetsTheirPictures() {
+        val door = ButtonConfig("a", "Barrier", IconKind.DOOR, "cover.a", closedImage = "icon:TV", openImage = "icon:GATE")
+        Store.update { AppData(widgets = mapOf(8 to WidgetConfig(listOf(door)))) }
+        ActivityScenario.launch<WidgetConfigActivity>(WidgetConfigActivity.intent(context, 8))
+        compose.onNodeWithText("Barrier").performScrollTo().performClick()
+        compose.onAllNodesWithText("Change").onFirst().performScrollTo().performClick()
+        compose.onAllNodesWithText("Swing garage").onLast().performClick()
+        compose.waitForIdle()
+        assertEquals(door.copy(icon = IconKind.GATE, closedImage = null, openImage = null), Store.data.value.widgets.getValue(8).buttons.single())
     }
 
     @Test fun blinkingHasItsStatesAndItsWait() {

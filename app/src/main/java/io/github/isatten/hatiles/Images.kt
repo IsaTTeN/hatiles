@@ -36,7 +36,7 @@ object Images {
     fun isValidName(name: String) = NAME.matches(name)
     fun file(context: Context, name: String) = File(folder(context), name)
     fun usedBy(widgets: Collection<WidgetConfig>): Set<String> =
-        widgets.flatMap { it.buttons }.flatMap { listOfNotNull(it.closedImage, it.openImage) }.filter(::isValidName).toSet()
+        widgets.flatMap { it.buttons }.flatMap { listOfNotNull(it.closedImage, it.openImage, it.unlockedImage) }.filter(::isValidName).toSet()
 
     /** Copies the picture, reduced and without its metadata, and returns the name it is kept under. */
     suspend fun import(context: Context, uri: Uri): String = withContext(Dispatchers.IO) {

@@ -68,18 +68,23 @@ fun suggestedIcons(button: ButtonConfig, label: (IconKind) -> String): List<Icon
 
 /**
  * Full-screen choice among the built-in icons, with search and categories. They are drawn in both
- * states, or only in one if [open] tells which; [onUpload], if given, offers a picture of the phone.
+ * states, or only in [phase] if given; [onUpload], if given, offers a picture of the phone, and
+ * [options] go before everything else.
  */
 @Composable
 fun IconChooser(
-    title: String, button: ButtonConfig, current: IconKind?, onDismiss: () -> Unit, open: Boolean? = null, onUpload: (() -> Unit)? = null,
-    onPick: (IconKind) -> Unit,
+    title: String, button: ButtonConfig, current: IconKind?, onDismiss: () -> Unit, phase: Phase? = null, onUpload: (() -> Unit)? = null,
+    options: @Composable () -> Unit = {}, onPick: (IconKind) -> Unit,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var category by rememberSaveable { mutableStateOf<Category?>(null) }
     val names = IconKind.entries.associateWith { stringResource(it.label) }
     val categories = Category.entries.associateWith { stringResource(it.label) }
-    val cell = @Composable { icon: IconKind -> IconCell(icon, names.getValue(icon), icon == current, open) { onPick(icon) } }
+    val cell = @Composable { icon: IconKind ->
+        // In a single state, exactly as it is going to look.
+        val drawings = if (phase == null) listOf(icon.closed, icon.unlocked) else listOf(drawableOf(withPicture(button, phase, referenceTo(icon)), phase))
+        IconCell(drawings, names.getValue(icon), icon == current) { onPick(icon) }
+    }
 
     Dialog(onDismiss, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Surface(Modifier.fillMaxSize()) {
@@ -88,6 +93,7 @@ fun IconChooser(
                     Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
                     TextButton(onDismiss) { Text(stringResource(R.string.cancel)) }
                 }
+                options()
                 if (onUpload != null) OutlinedButton(onUpload, Modifier.fillMaxWidth()) { Text(stringResource(R.string.upload_from_phone)) }
                 OutlinedTextField(
                     query, { query = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.search_icon)) }, singleLine = true,
@@ -121,15 +127,14 @@ fun IconChooser(
 }
 
 @Composable
-private fun IconCell(icon: IconKind, name: String, chosen: Boolean, open: Boolean?, onClick: () -> Unit) {
+private fun IconCell(drawings: List<Int>, name: String, chosen: Boolean, onClick: () -> Unit) {
     Card(
         onClick,
         colors = CardDefaults.cardColors(if (chosen) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant),
     ) {
         Column(Modifier.fillMaxWidth().padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Row {
-                if (open != true) Image(painterResource(icon.closed), null, Modifier.size(if (open == null) 44.dp else 60.dp))
-                if (open != false) Image(painterResource(icon.unlocked), null, Modifier.size(if (open == null) 44.dp else 60.dp))
+                drawings.forEach { Image(painterResource(it), null, Modifier.size(if (drawings.size > 1) 44.dp else 60.dp)) }
             }
             Text(
                 name, style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center,

@@ -91,6 +91,10 @@
     <string name="transparency">Transparencia del fondo: %1$d %%</string>
     <string name="own_images">Imagen de cada estado</string>
     <string name="own_images_help">Opcional. Usa una imagen de tu teléfono u otro icono de la aplicación; el icono elegido arriba sigue decidiendo los textos. Si solo pones una imagen en el primer estado, se usa para los dos; un icono, en cambio, cambia con el estado. Para las imágenes, lo que mejor queda es un PNG con fondo transparente.</string>
+    <string name="icons">Iconos</string>
+    <string name="change">Cambiar</string>
+    <string name="all_states">Todos los estados</string>
+    <string name="only_state">Solo «%1$s»</string>
     <string name="change_image">Cambiar imagen</string>
     <string name="upload_from_phone">Subir una imagen del teléfono</string>
     <string name="remove_image">Quitar</string>

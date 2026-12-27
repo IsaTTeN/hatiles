@@ -10,7 +10,9 @@ import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
@@ -92,7 +94,7 @@ class IconChooserTest {
 
     @Test fun iconIsFoundBySearching() = edit(button(IconKind.GARAGE, "switch.a", "Laundry")) {
         compose.onNodeWithText("Laundry").performClick()
-        compose.onNodeWithText("Change icon").performClick()
+        compose.onAllNodesWithText("Change").onFirst().performClick()
         compose.onNodeWithText("Search icon").performTextInput("wash")
         compose.onNodeWithText("Dishwasher").assertIsDisplayed()
         compose.onNodeWithText("Garden gate").assertDoesNotExist()
@@ -103,7 +105,7 @@ class IconChooserTest {
 
     @Test fun categoryNarrowsTheChoice() = edit(button(IconKind.GARAGE, "switch.a", "Laundry")) {
         compose.onNodeWithText("Laundry").performClick()
-        compose.onNodeWithText("Change icon").performClick()
+        compose.onAllNodesWithText("Change").onFirst().performClick()
         compose.onAllNodesWithText("Security").onFirst().performClick()
         compose.onNodeWithText("Camera").assertIsDisplayed()
         compose.onNodeWithText("Shutter").assertDoesNotExist()
@@ -113,6 +115,12 @@ class IconChooserTest {
         pickEntity("Washing machine plug")
         assertEquals(IconKind.WASHER to false, saved().let { it.icon to it.hold })
         assertEquals("toggle", openCommand(saved())?.service)
+        // It is stored by now, but the form stays as it was until it is opened again.
+        compose.onNodeWithText("Change icon").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.onNodeWithText("Washing machine plug").performClick()
+        compose.onNodeWithText("Change icon").assertDoesNotExist()
+        compose.onNodeWithText("Icons").assertIsDisplayed()
     }
 
     @Test fun lightOfTheGarageIsALight() = edit {
@@ -155,9 +163,13 @@ class IconChooserTest {
     }
 
     @Test @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(qualifiers = "es-w400dp-h860dp-xhdpi")
-    fun chooserInSpanish() = edit(button(IconKind.WASHER, "switch.lavadora", "Lavadora")) {
-        compose.onNodeWithText("Lavadora").performClick()
-        compose.onNodeWithText("Cambiar icono").performClick()
+    fun chooserInSpanish() = edit(button(IconKind.SMART_LOCK, "lock.puerta", "Puerta").copy(closedImage = "icon:DOOR_WOOD")) {
+        compose.onNodeWithText("Puerta").performClick()
+        File("build/state-icons.png").outputStream().use {
+            compose.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+        compose.onAllNodesWithText("Cambiar")[1].performClick()
+        compose.onNodeWithText("Solo «", substring = true).performClick()
         compose.waitUntil(5_000) { compose.onNodeWithText("Buscar icono").isDisplayed() }
         File("build/icon-chooser.png").outputStream().use {
             compose.onNode(isDialog()).captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)

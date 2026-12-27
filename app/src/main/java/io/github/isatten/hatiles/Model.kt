@@ -33,6 +33,8 @@ data class ButtonConfig(
     /** Pictures uploaded by the user, kept by [Images]; they replace those of [icon]. */
     val closedImage: String? = null,
     val openImage: String? = null,
+    /** For door locks: the picture of the door closed with the key off. */
+    val unlockedImage: String? = null,
     /** For lock icons: entity and service that close, when they are not those of [entity]. */
     val closeEntity: String? = null,
     val closeService: String? = null,

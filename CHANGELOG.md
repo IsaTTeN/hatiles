@@ -3,6 +3,12 @@
 Versions marked with 📦 can be downloaded from the
 [releases](https://github.com/IsaTTeN/hatiles/releases); the others are steps between them.
 
+## 0.15.0 (2026-12-27)
+
+- Changed: the settings of a button that already exists show its icons only once, as they look in the
+  widget. Change any of them for all the states or just for one. Adding a button works as before.
+- Added: a door lock can have a different picture for the door closed with the key off.
+
 ## 0.14.0 (2026-12-26)
 
 - Added: blinking can depend on another entity: that it is, or is not, in a state. For example, the
