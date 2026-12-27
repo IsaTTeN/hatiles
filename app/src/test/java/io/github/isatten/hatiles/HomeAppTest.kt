@@ -7,6 +7,9 @@ import android.content.IntentFilter
 import android.content.pm.ActivityInfo
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInfo
+import android.graphics.Bitmap
+import android.graphics.Color
+import android.graphics.Rect
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -64,7 +67,9 @@ class HomeAppTest {
 
     @After fun tearDown() = server.close()
 
-    private fun states() = """[{"entity_id":"update.core","state":"$pending"},{"entity_id":"update.skipped","state":"off"},
+    private fun states() = """[{"entity_id":"update.core","state":"$pending","attributes":{"supported_features":13}},
+        {"entity_id":"update.skipped","state":"off","attributes":{"supported_features":1}},
+        {"entity_id":"update.only_told","state":"on","attributes":{"supported_features":16}},{"entity_id":"update.bare","state":"on"},
         {"entity_id":"cover.a","state":"closed"},{"entity_id":"light.x","state":"on"}]"""
 
     private fun data(vararg buttons: ButtonConfig) =
@@ -134,6 +139,13 @@ class HomeAppTest {
         }
         assertEquals(main, HomeApp.intent(context, data).component)
         assertNull(HomeApp.logo(context, R.drawable.ic_home_assistant_open, 64))
+    }
+
+    @Test fun findsWhatIsDrawn() {
+        val bitmap = Bitmap.createBitmap(20, 20, Bitmap.Config.ARGB_8888)
+        assertNull(HomeApp.drawnIn(bitmap))
+        for (x in 5..12) for (y in 3..8) bitmap.setPixel(x, y, Color.RED)
+        assertEquals(Rect(5, 3, 13, 9), HomeApp.drawnIn(bitmap))
     }
 
     @Test fun choosingTheIconIsEnough() {

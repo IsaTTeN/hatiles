@@ -48,12 +48,21 @@ class HaClient(private val bases: List<String>, private val token: String) {
         if (UPDATES in ids) statesAmongAll(base, ids) else ids.associateWith { state(base, it) }
     }
 
-    /** The given entities and every update, in a single request. */
+    /**
+     * The given entities and every update, in a single request. As in the settings of Home Assistant,
+     * updates that it only tells of but cannot install do not count.
+     */
     private fun statesAmongAll(base: String, ids: Collection<String>): Map<String, Reading> {
-        val all = Json.parseToJsonElement(get(base, "/api/states").second).jsonArray.map { it.jsonObject }
-            .associate { it.getValue("entity_id").jsonPrimitive.content to readingIn(it) }
-        val updates = all.filterKeys(::isUpdate)
+        val found = Json.parseToJsonElement(get(base, "/api/states").second).jsonArray.map { it.jsonObject }
+            .associateBy { it.getValue("entity_id").jsonPrimitive.content }
+        val all = found.mapValues { readingIn(it.value) }
+        val updates = all.filterKeys { isUpdate(it) && installs(found.getValue(it)) }
         return ids.associateWith { all[it] ?: Reading("unavailable") } + updates + (UPDATES to Reading(updatesIn(updates.states())))
+    }
+
+    private fun installs(update: JsonObject): Boolean {
+        val features = (update["attributes"] as? JsonObject)?.get("supported_features") as? JsonPrimitive
+        return (features?.intOrNull ?: 0) and 1 != 0
     }
 
     suspend fun entities(): List<Entity> = firstReachable { base ->

@@ -811,8 +811,8 @@ public class Icons {
         icon("ic_switch_open"); toggle(true);
         icon("ic_computer_closed"); computer(false);
         icon("ic_computer_open"); computer(true);
-        icon("ic_home_assistant_closed"); homeAssistant("#29B6F6", "#0288D1", "M36,55l8,8l16,-16");
-        icon("ic_home_assistant_open"); homeAssistant("#FFA726", "#EF6C00", "M48,67V44M38,53l10,-10l10,10");
+        icon("ic_home_assistant_closed"); homeAssistant("#4FCBF7", "#18A7DE", "M35,56l9,9l18,-18");
+        icon("ic_home_assistant_open"); homeAssistant("#FFB74D", "#F57C00", "M48,71V43M36,54l12,-12l12,12");
         icon("ic_home_assistant_moving"); homeAssistant("#90A4AE", "#607D8B", "");
         icon("ic_tv_closed"); television(false);
         icon("ic_tv_open"); television(true);
@@ -822,9 +822,8 @@ public class Icons {
 
     /** Stands in for the logo of Home Assistant, which is a trademark, on phones without its app. */
     static void homeAssistant(String top, String bottom, String mark) {
-        fill(rect(2, 2, 92, 92, 22), down(2, 94, top, bottom));
-        fill("M44.5,18.5a5,5 0 0 1 7,0L76,42.5a6,6 0 0 1 2,4.5V71a6,6 0 0 1 -6,6H24a6,6 0 0 1 -6,-6V47a6,6 0 0 1 2,-4.5z", "#FFFFFF");
-        if (!mark.isEmpty()) line(mark, bottom, 6);
+        fill(HOUSE, down(9, 86, top, bottom));
+        if (!mark.isEmpty()) line(mark, "#FFFFFF", 7);
     }
 
     // --- Logo --------------------------------------------------------------

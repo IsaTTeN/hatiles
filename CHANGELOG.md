@@ -3,6 +3,13 @@
 Versions marked with 📦 can be downloaded from the
 [releases](https://github.com/IsaTTeN/hatiles/releases); the others are steps between them.
 
+## 0.19.1 (2026-12-27)
+
+- Fixed: the button of Home Assistant turned orange for updates that Home Assistant tells of but cannot
+  install, which its settings do not count among the pending ones.
+- Changed: its logo is larger and has no square behind it; the logo itself is now blue or orange, on
+  the same round background as the other icons.
+
 ## 0.19.0 (2026-12-27)
 
 - Added: a button that opens the Home Assistant app and tells whether updates are waiting. It is blue
