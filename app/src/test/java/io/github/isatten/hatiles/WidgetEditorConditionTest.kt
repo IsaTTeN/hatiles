@@ -44,12 +44,13 @@ class WidgetEditorConditionTest {
         val context: Context = ApplicationProvider.getApplicationContext()
         if (!WorkManager.isInitialized()) WorkManager.initialize(context, Configuration.Builder().build())
         Store.encrypt = { it }
-        val button = ButtonConfig("a", "Garaje", IconKind.GARAGE, "cover.a", blinkWhen = setOf(Phase.OPEN))
+        val button = ButtonConfig("a", "Panel", IconKind.SHIELD, "alarm_control_panel.a", blink = mapOf(Phase.TRIGGERED to BlinkRule(), Phase.OPEN to BlinkRule(10)))
         Store.update { AppData(server.url("/").toString().trimEnd('/'), token = "t", widgets = mapOf(7 to WidgetConfig(listOf(button)))) }
-        fun saved() = compose.waitForIdle().let { Store.data.value.widgets.getValue(7).buttons.single().blinkIf }
+        fun saved() = compose.waitForIdle().let { Store.data.value.widgets.getValue(7).buttons.single().blink }.also { assertEquals(BlinkRule(), it[Phase.TRIGGERED]) }.getValue(Phase.OPEN).onlyIf
 
         ActivityScenario.launch<WidgetConfigActivity>(WidgetConfigActivity.intent(context, 7)).use {
-            compose.onNodeWithText("Garaje").performClick()
+            compose.onNodeWithText("Panel").performClick()
+            compose.onNodeWithText("Tras 10 min · Siempre").performScrollTo().performClick()
             compose.onNodeWithText("Y solo si…").performScrollTo().performClick()
             compose.waitUntil(10_000) { compose.onAllNodesWithText("Ana").fetchSemanticsNodes().isNotEmpty() }
             compose.onNodeWithText("Ana").performClick()

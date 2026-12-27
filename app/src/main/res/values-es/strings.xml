@@ -173,7 +173,7 @@
     <string name="theme_dark">Oscuro</string>
     <string name="blink_title">Parpadear cuando está…</string>
     <string name="blink_after">Solo si lleva así más de (minutos)</string>
-    <string name="blink_help">Si lo dejas vacío, parpadea enseguida. Parpadea el fondo del icono en la pantalla de inicio, no en el coche. Sin tiempo real, puede tardar 15 minutos o más en enterarse del cambio.</string>
+    <string name="blink_help">Parpadea el fondo del icono en la pantalla de inicio, no en el coche. Sin tiempo real, puede tardar 15 minutos o más en enterarse del cambio.</string>
     <string name="button_title">Botón</string>
     <string name="back">Volver</string>
     <string name="phone">Mostrar en el teléfono</string>
@@ -274,6 +274,12 @@
     <string name="service_dock">Volver a la base</string>
     <string name="service_pause">Pausar</string>
     <string name="view_only">Esta entidad solo informa de su estado: el botón lo muestra y, al pulsarlo, lo vuelve a leer.</string>
+    <string name="blink_now">Enseguida</string>
+    <string name="blink_wait">Tras %1$d min</string>
+    <string name="blink_any">Siempre</string>
+    <string name="blink_only">Solo si %1$s es %2$s</string>
+    <string name="blink_unless">Solo si %1$s no es %2$s</string>
+    <string name="hide">Ocultar</string>
     <string name="blink_if">Y solo si…</string>
     <string name="blink_always">Sin otra condición</string>
     <string name="condition_is">Es</string>

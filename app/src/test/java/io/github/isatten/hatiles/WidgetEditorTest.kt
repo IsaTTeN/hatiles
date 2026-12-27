@@ -127,8 +127,21 @@ class WidgetEditorTest {
         compose.onNodeWithText("Only after this many minutes").assertDoesNotExist()
         compose.onNodeWithText("Protect against accidental taps").performScrollTo()
         compose.onAllNodesWithText("Open").onLast().performClick()
+        assertEquals(mapOf(Phase.OPEN to BlinkRule()), saved().buttons[1].blink)
+        compose.onNodeWithText("Right away · Always").performScrollTo().performClick()
         compose.onNodeWithText("Only after this many minutes").performScrollTo().performTextInput("10x")
-        assertEquals(setOf(Phase.OPEN) to 10, saved().buttons[1].let { it.blinkWhen to it.blinkAfter })
+        assertEquals(mapOf(Phase.OPEN to BlinkRule(10)), saved().buttons[1].blink)
+        compose.onNodeWithText("After 10 min · Always").performScrollTo().performClick()
+        compose.onNodeWithText("Only after this many minutes").assertDoesNotExist()
+    }
+
+    @Test fun settingsOfAnOlderVersionAreConvertedOnStarting() {
+        val old = """{"id":"a","name":"Door","icon":"DOOR","entity":"cover.a","blinkWhen":["OPEN"],"blinkAfter":7}"""
+        context.getSharedPreferences("store", Context.MODE_PRIVATE).edit()
+            .putString("data", """{"widgets":{"8":{"buttons":[$old]}},"spare":[{"buttons":[$old]}]}""").commit()
+        Store.init(context)
+        val expected = ButtonConfig("a", "Door", IconKind.DOOR, "cover.a", blink = mapOf(Phase.OPEN to BlinkRule(7)))
+        assertEquals(listOf(expected, expected), Store.data.value.let { it.widgets.getValue(8).buttons + it.spare.single().buttons })
     }
 
     @Test fun backLeavesTheButtonWithItsChanges() {

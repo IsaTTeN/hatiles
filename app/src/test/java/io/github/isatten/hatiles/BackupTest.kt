@@ -112,6 +112,13 @@ class BackupTest {
         assertEquals(emptySet<String>(), Images.usedBy(listOf(home)))
     }
 
+    @Test fun blinkingOfAnOlderBackupIsConverted() {
+        val old = """{"id":"a","name":"a","icon":"SHIELD","entity":"alarm_control_panel.a","blinkWhen":["TRIGGERED","OPEN"],"blinkAfter":99999}"""
+        restore(zip("settings.json" to """{"widgets":{"1":{"buttons":[$old]}}}""".toByteArray()), 1)
+        val button = Store.data.value.widgets.getValue(1).buttons.single()
+        assertEquals(mapOf(Phase.TRIGGERED to BlinkRule(), Phase.OPEN to BlinkRule(MAX_BLINK_AFTER)), button.blink)
+    }
+
     @Test fun picturesCanNotEscapeTheirFolder() {
         val evil = """{"widgets":{"1":{"buttons":[{"id":"x","name":"x","icon":"TV","entity":"switch.x","closedImage":"../../secret","holdMs":0}]}}}"""
         restore(zip("settings.json" to evil.toByteArray(), "icons/../evil.png" to ByteArray(3)), 1)

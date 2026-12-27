@@ -180,10 +180,10 @@ object Backup {
     private fun isPicture(name: String) = Images.isValidName(name) || builtInOf(name) != null
 
     private fun WidgetConfig.sanitized() = copy(
-        buttons = buttons.take(MAX_BUTTONS).map { button ->
+        buttons = buttons.take(MAX_BUTTONS).map { it.migrated() }.map { button ->
             button.copy(
                 holdMs = button.holdMs.coerceIn(500, 5000),
-                blinkAfter = button.blinkAfter.coerceIn(0, MAX_BLINK_AFTER),
+                blink = button.blink.mapValues { (_, rule) -> rule.copy(after = rule.after.coerceIn(0, MAX_BLINK_AFTER)) },
                 closedImage = button.closedImage?.takeIf(::isPicture),
                 openImage = button.openImage?.takeIf(::isPicture),
                 unlockedImage = button.unlockedImage?.takeIf(::isPicture),

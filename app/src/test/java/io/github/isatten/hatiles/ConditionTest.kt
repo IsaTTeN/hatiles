@@ -7,7 +7,7 @@ import org.junit.Test
 
 class ConditionTest {
     private val out = Condition("person.me", "home", not = true)
-    private val garage = ButtonConfig("g", "Garage", IconKind.GARAGE, "cover.g", blinkWhen = setOf(Phase.OPEN), blinkAfter = 5, blinkIf = out)
+    private val garage = ButtonConfig("g", "Garage", IconKind.GARAGE, "cover.g", blink = mapOf(Phase.OPEN to BlinkRule(5, out)))
     private val minute = 60_000L
 
     private fun data(button: ButtonConfig = garage) = AppData(widgets = mapOf(1 to WidgetConfig(listOf(button))), offline = false)
@@ -40,9 +40,29 @@ class ConditionTest {
         assertEquals(25 * minute, blinkAt(garage, again))
     }
 
+    @Test fun eachStateHasItsOwnRule() {
+        val alarm = ButtonConfig("a", "Alarm", IconKind.SHIELD, "alarm_control_panel.a", blink = mapOf(Phase.TRIGGERED to BlinkRule(), Phase.OPEN to BlinkRule(10, out)))
+        val home = data(alarm).read(0, "alarm_control_panel.a" to "disarmed", "person.me" to "home")
+        assertNull(blinkAt(alarm, home))
+        assertEquals(minute, blinkAt(alarm, home.read(minute, "alarm_control_panel.a" to "triggered")))
+        assertEquals(11 * minute, blinkAt(alarm, home.read(minute, "person.me" to "not_home")))
+        assertNull(blinkAt(alarm, home.read(minute, "alarm_control_panel.a" to "armed_away", "person.me" to "not_home")))
+    }
+
+    @Test fun singleRuleOfOlderVersionsIsGivenToEachState() {
+        fun old(entity: String) = Json.decodeFromString<ButtonConfig>(
+            """{"id":"a","name":"a","icon":"SHIELD","entity":"$entity","blinkWhen":["TRIGGERED","OPEN"],"blinkAfter":10,"blinkIf":{"entity":"person.me","state":"home","not":true}}""",
+        ).migrated()
+        val rule = BlinkRule(10, out)
+        assertEquals(mapOf(Phase.TRIGGERED to BlinkRule(), Phase.OPEN to rule), old("alarm_control_panel.a").blink)
+        assertEquals(mapOf(Phase.TRIGGERED to rule, Phase.OPEN to rule), old("vacuum.a").blink)
+        assertEquals(old("vacuum.a"), old("vacuum.a").migrated())
+        assertEquals(emptySet<Phase>(), old("vacuum.a").blinkWhen)
+    }
+
     @Test fun entityIsReadOnlyWhileItIsNeeded() {
         assertEquals(setOf("cover.g", "person.me"), data().watched)
-        assertEquals(setOf("cover.g"), data(garage.copy(blinkWhen = emptySet())).watched)
+        assertEquals(setOf("cover.g"), data(garage.copy(blink = emptyMap())).watched)
     }
 
     @Test fun conditionsSurviveBeingStored() {

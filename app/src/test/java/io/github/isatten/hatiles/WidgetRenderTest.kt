@@ -151,7 +151,7 @@ class WidgetRenderTest {
         fun flippers(view: View): Int = (if (view is ViewFlipper) 1 else 0) +
             if (view is ViewGroup) (0 until view.childCount).sumOf { flippers(view.getChildAt(it)) } else 0
         // Open since 1970, so any wait is over, except for the last one, which is closed.
-        val due = buttons.take(4).map { it.copy(blinkWhen = setOf(Phase.OPEN), blinkAfter = 60) }
+        val due = buttons.take(4).map { it.copy(blink = mapOf(Phase.OPEN to BlinkRule(60))) }
         render("blink", 4, 330, 270, from = due)
         assertEquals(2, flippers(lastRoot))
         render("blink-none", 4, 330, 270)

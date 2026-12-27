@@ -152,18 +152,18 @@ class ModelTest {
     }
 
     @Test fun blinksOnlyAfterItsTimeInTheChosenState() {
-        val garage = ButtonConfig("g", "g", IconKind.GARAGE, "cover.a", blinkWhen = setOf(Phase.OPEN), blinkAfter = 5)
+        val garage = ButtonConfig("g", "g", IconKind.GARAGE, "cover.a", blink = mapOf(Phase.OPEN to BlinkRule(5)))
         val data = AppData(widgets = mapOf(1 to WidgetConfig(listOf(garage))), states = mapOf("cover.a" to "open"), since = mapOf("cover.a" to 1_000), offline = false)
         assertEquals(301_000L, blinkAt(garage, data))
         assertEquals(listOf(301_000L), blinkTimes(data))
         assertEquals(null, blinkAt(garage, data.copy(offline = true)))
         assertEquals(null, blinkAt(garage, data.copy(states = mapOf("cover.a" to "closed"))))
-        assertEquals(null, blinkAt(garage.copy(blinkWhen = emptySet()), data))
+        assertEquals(null, blinkAt(garage.copy(blink = emptyMap()), data))
         assertEquals(emptyList<Phase>(), blinkChoices(ButtonConfig("b", "b", IconKind.DOOR, "button.a")))
     }
 
     @Test fun doorLockCountsFromTheChangeThatMatters() {
-        val lock = ButtonConfig("n", "n", IconKind.SMART_LOCK, "lock.nuki", doorEntity = "binary_sensor.door", blinkWhen = setOf(Phase.OPEN, Phase.UNLOCKED))
+        val lock = ButtonConfig("n", "n", IconKind.SMART_LOCK, "lock.nuki", doorEntity = "binary_sensor.door", blink = mapOf(Phase.OPEN to BlinkRule(), Phase.UNLOCKED to BlinkRule()))
         val since = mapOf("lock.nuki" to 1_000L, "binary_sensor.door" to 9_000L)
         fun data(door: String) = AppData(states = at("unlocked", door), since = since, offline = false)
         assertEquals(9_000L, blinkAt(lock, data("off")))

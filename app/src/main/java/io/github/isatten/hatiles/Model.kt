@@ -43,10 +43,11 @@ data class ButtonConfig(
     val doorInverted: Boolean = false,
     /** For door locks: whether a plain tap, as in the car, opens instead of locking. */
     val tapOpens: Boolean = false,
-    /** States in which the icon blinks, once it has been [blinkAfter] minutes in them. */
+    /** States in which the icon blinks, each with its own rule. */
+    val blink: Map<Phase, BlinkRule> = emptyMap(),
+    /** Up to 0.15 a single rule served for every state. Only read, by [migrated]. */
     val blinkWhen: Set<Phase> = emptySet(),
     val blinkAfter: Int = 0,
-    /** What else has to be true to blink. */
     val blinkIf: Condition? = null,
     /** For alarms: the ways to arm to choose from, and whether disarming asks for what unlocks the phone. */
     val armModes: Set<ArmMode> = setOf(ArmMode.HOME, ArmMode.AWAY),

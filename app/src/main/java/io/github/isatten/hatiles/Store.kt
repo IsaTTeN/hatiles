@@ -48,7 +48,7 @@ data class AppData(
     val configured: Boolean get() = bases.isNotEmpty() && token.isNotEmpty()
     val watched: Set<String> get() = widgets.values.flatMap { it.buttons }.flatMap { it.sources }.toSet() + arrivals.map { it.entity } + conditions.map { it.entity }
     private val conditions: Set<Condition> get() =
-        widgets.values.flatMap { it.buttons }.filter { it.blinkWhen.isNotEmpty() }.mapNotNull { it.blinkIf }.toSet()
+        widgets.values.flatMap { it.buttons }.flatMap { it.blink.values }.mapNotNull { it.onlyIf }.toSet()
     /** Buttons for the car; one that is in several widgets appears once. */
     val carButtons: List<ButtonConfig> get() =
         widgets.values.flatMap { it.buttons }.filter { it.car }.distinctBy { listOf(it.entity, it.service, it.name) }
@@ -68,6 +68,12 @@ data class AppData(
         return copy(states = newStates, since = newSince, heldSince = held)
     }
 
+    /** The data as this version keeps it, whatever version stored it. */
+    fun migrated(): AppData {
+        fun WidgetConfig.migrated() = copy(buttons = buttons.map { it.migrated() })
+        return copy(widgets = widgets.mapValues { it.value.migrated() }, spare = spare.map { it.migrated() })
+    }
+
     fun button(widgetId: Int, buttonId: String?) = widgets[widgetId]?.buttons?.find { it.id == buttonId }
 }
 
@@ -85,7 +91,7 @@ object Store {
             runCatching { json.decodeFromString<AppData>(it) }.onFailure { e -> Log.e("Store", "Unreadable data", e) }.getOrNull()
         } ?: AppData()
         val token = prefs.getString("token", null)?.let { runCatching { TokenCipher.decrypt(it) }.getOrNull() }.orEmpty()
-        mutable.value = saved.copy(token = token)
+        mutable.value = saved.migrated().copy(token = token)
     }
 
     @Synchronized

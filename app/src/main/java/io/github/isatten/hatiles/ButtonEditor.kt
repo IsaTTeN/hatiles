@@ -46,6 +46,8 @@ private val DOOR_SENSORS = setOf("binary_sensor", "cover", "input_boolean")
 @Composable
 fun ButtonEditor(button: ButtonConfig, isNew: Boolean, entities: List<Entity>?, onChange: (ButtonConfig) -> Unit) {
     var picking by remember { mutableStateOf<Role?>(null) }
+    // The state whose blinking is being set up.
+    var blinking by rememberSaveable { mutableStateOf<Phase?>(null) }
 
     if (isNew) {
         IconPicker(button, onChange)
@@ -65,7 +67,7 @@ fun ButtonEditor(button: ButtonConfig, isNew: Boolean, entities: List<Entity>?, 
     if (button.entity.isNotEmpty() && !button.alarm && (!button.doorLock || button.lockEntity == null || button.stateEntity != null)) {
         StateSource(button, onChange) { picking = Role.STATE }
     }
-    BlinkOptions(button, entities, onChange) { picking = Role.CONDITION }
+    BlinkOptions(button, entities, blinking, { blinking = it }, onChange) { picking = Role.CONDITION }
     if (button.viewOnly) Text(stringResource(R.string.view_only), style = MaterialTheme.typography.bodySmall)
     else HoldOptions(button, onChange)
     if (button.doorLock) TapAction(button, onChange)
@@ -78,7 +80,7 @@ fun ButtonEditor(button: ButtonConfig, isNew: Boolean, entities: List<Entity>?, 
     )
 
     picking?.let { role ->
-        RolePicker(role, button, entities, onDismiss = { picking = null }) {
+        RolePicker(role, button, blinking, entities, onDismiss = { picking = null }) {
             onChange(it)
             picking = null
         }
@@ -210,28 +212,55 @@ private fun StateSource(button: ButtonConfig, onChange: (ButtonConfig) -> Unit, 
 }
 
 @Composable
-private fun BlinkOptions(button: ButtonConfig, entities: List<Entity>?, onChange: (ButtonConfig) -> Unit, onPick: () -> Unit) {
+private fun BlinkOptions(
+    button: ButtonConfig, entities: List<Entity>?, expanded: Phase?, onExpand: (Phase?) -> Unit, onChange: (ButtonConfig) -> Unit, onPick: () -> Unit,
+) {
     val choices = blinkChoices(button)
     if (choices.isEmpty()) return
     Text(stringResource(R.string.blink_title), style = MaterialTheme.typography.titleMedium)
     Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
         choices.forEach { phase ->
-            val chosen = phase in button.blinkWhen
+            val chosen = phase in button.blink
             FilterChip(
-                chosen, { onChange(button.copy(blinkWhen = if (chosen) button.blinkWhen - phase else button.blinkWhen + phase)) },
+                chosen, { onChange(button.copy(blink = if (chosen) button.blink - phase else button.blink + (phase to BlinkRule()))) },
                 { Text(stringResource(labelOf(button, phase)!!)) },
             )
         }
     }
-    if (choices.none(button.blinkWhen::contains)) return
+    if (choices.none(button.blink::contains)) return
+    choices.forEach { phase ->
+        val rule = button.blink[phase] ?: return@forEach
+        val open = phase == expanded
+        OutlinedCard({ onExpand(phase.takeIf { !open }) }, Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp), Arrangement.spacedBy(4.dp)) {
+                Text(stringResource(labelOf(button, phase)!!), style = MaterialTheme.typography.titleSmall)
+                Text(summaryOf(rule))
+                Text(stringResource(if (open) R.string.hide else R.string.change), color = MaterialTheme.colorScheme.primary)
+            }
+        }
+        if (open) RuleEditor(rule, entities, { onChange(button.copy(blink = button.blink + (phase to it))) }, onPick)
+    }
+    Text(stringResource(R.string.blink_help), style = MaterialTheme.typography.bodySmall)
+}
+
+/** A rule in a few words, such as "After 10 min · Only if person.ana is not home". */
+@Composable
+private fun summaryOf(rule: BlinkRule): String {
+    val wait = if (rule.after == 0) stringResource(R.string.blink_now) else stringResource(R.string.blink_wait, rule.after)
+    val condition = rule.onlyIf ?: return "$wait · ${stringResource(R.string.blink_any)}"
+    return "$wait · ${stringResource(if (condition.not) R.string.blink_unless else R.string.blink_only, condition.entity, condition.state)}"
+}
+
+/** How long a state has to last to blink, and what else has to be true. */
+@Composable
+private fun RuleEditor(rule: BlinkRule, entities: List<Entity>?, onChange: (BlinkRule) -> Unit, onPick: () -> Unit) {
     OutlinedTextField(
-        if (button.blinkAfter == 0) "" else button.blinkAfter.toString(),
-        { text -> onChange(button.copy(blinkAfter = (text.filter(Char::isDigit).take(4).toIntOrNull() ?: 0).coerceAtMost(MAX_BLINK_AFTER))) },
+        if (rule.after == 0) "" else rule.after.toString(),
+        { text -> onChange(rule.copy(after = (text.filter(Char::isDigit).take(4).toIntOrNull() ?: 0).coerceAtMost(MAX_BLINK_AFTER))) },
         Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.blink_after)) }, placeholder = { Text("0") }, singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
     )
-    Text(stringResource(R.string.blink_help), style = MaterialTheme.typography.bodySmall)
-    BlinkCondition(button.blinkIf, entities, { onChange(button.copy(blinkIf = it)) }, onPick)
+    BlinkCondition(rule.onlyIf, entities, { onChange(rule.copy(onlyIf = it)) }, onPick)
 }
 
 /** The other thing that has to be true for the icon to blink, if any. */
@@ -273,9 +302,9 @@ private fun HoldOptions(button: ButtonConfig, onChange: (ButtonConfig) -> Unit) 
     }
 }
 
-/** Entity picker for one of the roles; answers with the button already changed. */
+/** Entity picker for one of the roles; answers with the button already changed. [blinking] is the state a condition is for. */
 @Composable
-private fun RolePicker(role: Role, button: ButtonConfig, entities: List<Entity>?, onDismiss: () -> Unit, onPick: (ButtonConfig) -> Unit) {
+private fun RolePicker(role: Role, button: ButtonConfig, blinking: Phase?, entities: List<Entity>?, onDismiss: () -> Unit, onPick: (ButtonConfig) -> Unit) {
     val none = when {
         role == Role.OPENS -> null
         role == Role.CONDITION -> stringResource(R.string.blink_always)
@@ -297,7 +326,10 @@ private fun RolePicker(role: Role, button: ButtonConfig, entities: List<Entity>?
         onPick(
             when (role) {
                 Role.STATE -> button.copy(stateEntity = entity?.id)
-                Role.CONDITION -> button.copy(blinkIf = entity?.let(::conditionOn))
+                Role.CONDITION -> blinking?.let { phase ->
+                    val rule = button.blink[phase] ?: BlinkRule()
+                    button.copy(blink = button.blink + (phase to rule.copy(onlyIf = entity?.let(::conditionOn))))
+                } ?: button
                 Role.DOOR -> button.copy(doorEntity = entity?.id, doorInverted = false)
                 Role.CLOSES -> button.copy(closeEntity = entity?.id, closeService = null)
                 Role.OPENS -> if (entity == null) button

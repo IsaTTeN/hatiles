@@ -30,9 +30,8 @@ shows the real state of what it controls, and pressing it acts on it.
   which is refused while the door is open.
 - 🚨 **Alarms.** Arm with a tap; disarm by holding, with the code of the panel or with your fingerprint
   or PIN. The code is never saved.
-- 🔔 **Blinking icons.** Choose the states that deserve attention and, if you want, for how many
-  minutes: a garage left open, a door nobody locked. It can also depend on another entity, such as
-  you not being home.
+- 🔔 **Blinking icons.** Choose the states that deserve attention: a garage left open, a door nobody
+  locked. Each one can wait some minutes and depend on another entity, such as you not being home.
 - 🚗 **Android Auto.** Your buttons on the car screen, with a single tap. Each one can be on the phone,
   in the car or in both.
 - ⚡ **Real time**, optionally, through a permanent connection. Otherwise the widgets refresh when
