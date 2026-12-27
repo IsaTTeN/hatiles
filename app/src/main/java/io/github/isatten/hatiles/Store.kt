@@ -8,6 +8,7 @@ import android.util.Base64
 import android.util.Log
 import androidx.core.content.edit
 import java.security.KeyStore
+import java.util.UUID
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -57,6 +58,17 @@ data class AppData(
     fun adopt(placed: Collection<Int>): AppData {
         val new = placed.filter { it !in widgets }.zip(spare).toMap()
         return if (new.isEmpty()) this else copy(widgets = widgets + new, spare = spare.drop(new.size))
+    }
+
+    /** The data with a button, and all its settings, taken to the end of another widget if it fits there. */
+    fun moveButton(buttonId: String, from: Int, to: Int): AppData {
+        val source = widgets[from] ?: return this
+        val target = widgets[to] ?: WidgetConfig()
+        val button = source.buttons.find { it.id == buttonId } ?: return this
+        if (from == to || target.isFull) return this
+        // Restoring a backup can leave copies of a button in several widgets.
+        val moved = if (target.buttons.any { it.id == buttonId }) button.copy(id = UUID.randomUUID().toString()) else button
+        return copy(widgets = widgets + (from to source.copy(buttons = source.buttons - button)) + (to to target.copy(buttons = target.buttons + moved)))
     }
 
     /** The data with the states just read of the entities that are in use. */

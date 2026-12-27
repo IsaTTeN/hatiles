@@ -93,6 +93,13 @@ class BackupTest {
         assertEquals("", Backup.merge(data, BackupData(localUrl = "http://ha:8123", externalUrl = "https://other"), emptySet()).token)
     }
 
+    @Test fun rowsOfFourComeBackAndOddOnesDoNot() {
+        val twelve = WidgetConfig(List(12) { widget("w$it").buttons.single() }, "wide", 4)
+        val merged = Backup.merge(AppData(), BackupData(widgets = mapOf(1 to twelve, 2 to twelve.copy(buttons = emptyList(), perRow = 0))), setOf(1, 2))
+        assertEquals(twelve, merged.widgets[1])
+        assertEquals(3, merged.widgets.getValue(2).perRow)
+    }
+
     @Test fun badFilesChangeNothing() {
         val before = AppData(localUrl = "http://ha:8123", token = "secret", widgets = mapOf(1 to widget("a")))
         Store.update { before }

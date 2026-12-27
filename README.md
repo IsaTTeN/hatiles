@@ -22,7 +22,8 @@ shows the real state of what it controls, and pressing it acts on it.
 
 ## ✨ Features
 
-- 🧩 **Up to nine buttons per widget**, three per row, and as many widgets as you want.
+- 🧩 **Up to twelve buttons per widget**, in rows of three or four, and as many widgets as you want.
+  A button can move from one widget to another with all its settings.
 - ⏱️ **Hold to confirm.** Protected buttons open a window with a ring that fills while you hold it,
   so nothing opens by accident from a pocket.
 - 🔐 **Made for smart locks.** Locked, closed but unlocked, and open are three different states, the

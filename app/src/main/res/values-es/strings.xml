@@ -28,7 +28,7 @@
     <string name="footer_synced">⟳ %1$s</string>
     <string name="footer_offline">⟳ Sin conexión · último dato %1$s</string>
     <string name="widget_empty">Toca para configurar</string>
-    <string name="widget_description">Hasta nueve botones de tu Home Assistant</string>
+    <string name="widget_description">Hasta doce botones de tu Home Assistant</string>
     <string name="confirm_checking">Comprobando el estado…</string>
     <string name="confirm_hold">Mantén pulsado %1$.1f s</string>
     <string name="retry">Reintentar</string>
@@ -54,7 +54,7 @@
     <string name="live_channel">Conexión en tiempo real</string>
     <string name="live_notification">Widgets conectados en tiempo real</string>
     <string name="widget_title">Botones del widget</string>
-    <string name="widget_help">Hasta 9 botones, tres por fila. Toca uno para editarlo, o mantenlo pulsado y arrástralo para moverlo.</string>
+    <string name="widget_help">Hasta %1$d botones en tres filas. Toca uno para editarlo, o mantenlo pulsado y arrástralo para moverlo.</string>
     <string name="add">Añadir</string>
     <string name="delete">Eliminar</string>
     <string name="icon">Icono</string>
@@ -223,6 +223,11 @@
     <string name="note_code_rejected">Rechazado. Revisa el código</string>
     <string name="empty_widget">Vaciar widget</string>
     <string name="empty_widget_confirm">¿Eliminar el nombre y todos los botones de este widget? Para quitar también el widget de la pantalla de inicio, mantenlo pulsado allí y arrástralo a Eliminar: Android no deja que lo haga una aplicación.</string>
+    <string name="per_row">Botones por fila</string>
+    <string name="per_row_full">Para volver a %1$d por fila, deja como mucho %2$d botones.</string>
+    <string name="move_button">Mover a otro widget</string>
+    <string name="move_none">No hay ningún otro widget en la pantalla de inicio. Añade uno primero.</string>
+    <string name="move_full">%1$s (lleno)</string>
     <string name="delete_spare">¿Eliminar este widget de la copia? El archivo de la copia no cambia.</string>
     <string name="unsaved">Cambios sin guardar</string>
     <string name="icon_garden_gate">Portón de jardín</string>

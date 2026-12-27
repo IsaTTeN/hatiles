@@ -14,12 +14,12 @@ HAtiles pone tu garaje, tus puertas, tus cerraduras, tu alarma, tus luces y tus 
 Necesitas tener tu propio servidor de Home Assistant y un token de acceso de larga duración.
 
 WIDGETS A TU GUSTO
-• Hasta nueve botones por widget y todos los widgets que quieras.
+• Hasta doce botones por widget, en filas de tres o cuatro, y todos los widgets que quieras.
 • 42 iconos: garajes, puertas, persianas, cerraduras, alarmas, luces, electrodomésticos, clima, multimedia y más, con buscador.
 • Botones para sensores: por ejemplo, saber si la lavadora ha terminado.
 • Cambia el icono de todos los estados o de uno solo, o usa tus propias imágenes.
 • Fondo claro u oscuro, transparencia ajustable y tres tamaños de texto.
-• Arrastra los botones para ordenarlos.
+• Arrastra los botones para ordenarlos o muévelos a otro widget.
 
 SIN TOQUES ACCIDENTALES
 • Los botones protegidos piden mantener pulsado mientras se llena un círculo.

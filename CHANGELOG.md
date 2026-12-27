@@ -3,6 +3,14 @@
 Versions marked with 📦 can be downloaded from the
 [releases](https://github.com/IsaTTeN/hatiles/releases); the others are steps between them.
 
+## 0.18.0 (2026-12-27)
+
+- Added: rows of four buttons, up to twelve in a widget. It is chosen in each widget; those already
+  made stay in rows of three.
+- Added: a button can be moved to another widget with all its settings, from the end of its own.
+- Fixed: a widget left open for editing no longer undoes changes made elsewhere, such as restoring
+  a backup.
+
 ## 0.17.0 (2026-12-27)
 
 - Added: an *Open* button in the notice on the screen of the car.

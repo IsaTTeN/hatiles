@@ -1,6 +1,7 @@
 package io.github.isatten.hatiles
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -209,10 +210,35 @@ class ModelTest {
         assertEquals("toggle", openCommand(tv)?.service)
     }
 
-    @Test fun gridNeverExceedsThreeByThree() {
-        for (n in 1..MAX_BUTTONS) {
-            val columns = columnsFor(n)
-            assert(columns <= 3 && (n + columns - 1) / columns <= 3)
+    @Test fun gridNeverExceedsItsRows() {
+        for (perRow in ROW_SIZES) for (n in 1..perRow * ROWS) {
+            val columns = columnsFor(n, perRow)
+            assertTrue("$n in rows of $perRow", columns <= perRow && (n + columns - 1) / columns <= ROWS)
         }
+        assertEquals(listOf(1, 2, 3, 2, 3), (1..5).map { columnsFor(it, 3) })
+        assertEquals(listOf(1, 2, 3, 4, 4), (1..5).map { columnsFor(it, 4) })
+    }
+
+    @Test fun movingAButtonTakesAllItsSettings() {
+        val a = button(IconKind.DOOR, "cover.a").copy(id = "a", name = "Door", openImage = "icon:GATE", blink = mapOf(Phase.OPEN to BlinkRule(5)))
+        val b = a.copy(id = "b", name = "Other")
+        val data = AppData(widgets = mapOf(1 to WidgetConfig(listOf(a, b), "One"), 2 to WidgetConfig(listOf(b), "Two", 4)))
+        val moved = data.moveButton("a", 1, 2)
+        assertEquals(mapOf(1 to WidgetConfig(listOf(b), "One"), 2 to WidgetConfig(listOf(b, a), "Two", 4)), moved.widgets)
+        assertEquals(data.watched, moved.watched)
+        // A copy of the same button keeps its place, and both can be told apart.
+        val twice = data.moveButton("b", 1, 2).widgets.getValue(2).buttons
+        assertEquals(listOf("Other", "Other"), twice.map { it.name })
+        assertEquals(2, twice.map { it.id }.toSet().size)
+        assertEquals(listOf(a), data.moveButton("a", 1, 3).widgets.getValue(3).buttons)
+    }
+
+    @Test fun buttonsAreNeverLostMovingThem() {
+        val a = button(IconKind.DOOR, "cover.a").copy(id = "a")
+        val full = WidgetConfig(List(9) { a.copy(id = "$it") })
+        val data = AppData(widgets = mapOf(1 to WidgetConfig(listOf(a)), 2 to full))
+        for (same in listOf(data.moveButton("a", 1, 2), data.moveButton("a", 1, 1), data.moveButton("x", 1, 3), data.moveButton("a", 5, 1))) assertEquals(data, same)
+        val wider = data.copy(widgets = data.widgets + (2 to full.copy(perRow = 4)))
+        assertEquals(10, wider.moveButton("a", 1, 2).widgets.getValue(2).buttons.size)
     }
 }

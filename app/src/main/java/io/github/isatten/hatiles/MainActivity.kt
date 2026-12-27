@@ -78,7 +78,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        widgetIds = AppWidgetManager.getInstance(this).getAppWidgetIds(ComponentName(this, ButtonsReceiver::class.java)).toList()
+        widgetIds = placedWidgets(this)
         Store.update { it.adopt(widgetIds) }
         LiveService.sync(this)
         Home.scope.launch { Home.refresh() }
@@ -201,7 +201,7 @@ private fun WidgetsCard(ids: List<Int>) {
             OutlinedCard({ context.startActivity(WidgetConfigActivity.intent(context, id)) }, Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp)) {
                     Text(
-                        config.name.ifBlank { stringResource(R.string.widget_default_name, index + 1) },
+                        nameOf(config, index),
                         maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall,
                     )
                     Text(

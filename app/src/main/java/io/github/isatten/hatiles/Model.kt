@@ -2,7 +2,11 @@ package io.github.isatten.hatiles
 
 import kotlinx.serialization.Serializable
 
-const val MAX_BUTTONS = 9
+/** Rows of a widget. */
+const val ROWS = 3
+
+/** What the user can choose for the buttons in each row; the first one is the default. */
+val ROW_SIZES = listOf(3, 4)
 
 /**
  * NONE: the button has no state to show. UNKNOWN: it should have one, but we don't know it.
@@ -83,7 +87,12 @@ data class WidgetConfig(
     val buttons: List<ButtonConfig> = emptyList(),
     /** Only to tell the widgets apart in the app. */
     val name: String = "",
+    /** One of [ROW_SIZES]. */
+    val perRow: Int = ROW_SIZES.first(),
 ) {
+    /** How many buttons fit. */
+    val capacity: Int get() = perRow * ROWS
+    val isFull: Boolean get() = buttons.size >= capacity
     val onPhone: List<ButtonConfig> get() = buttons.filter { it.phone }
 }
 
@@ -159,12 +168,8 @@ private fun read(entity: String?, states: Map<String, String>, inverted: Boolean
     }
 }
 
-/** Never more than three per row; four look better as a square. */
-fun columnsFor(count: Int) = when {
-    count <= 1 -> 1
-    count == 2 || count == 4 -> 2
-    else -> 3
-}
+/** Never more than [perRow]; in rows of three, four look better as a square. */
+fun columnsFor(count: Int, perRow: Int) = if (count == 4 && perRow == 3) 2 else count.coerceIn(1, perRow)
 
 /** The list with the item at [from] taken to [to], shifting those in between. */
 fun <T> List<T>.moved(from: Int, to: Int): List<T> = toMutableList().apply { add(to, removeAt(from)) }

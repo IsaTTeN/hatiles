@@ -1,6 +1,7 @@
 package io.github.isatten.hatiles
 
 import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.text.format.DateFormat
@@ -81,6 +82,10 @@ private val GEAR = 40.dp
 
 suspend fun updateWidgets(context: Context) = ButtonsWidget().updateAll(context)
 
+/** The widgets on the home screen, in the order that numbers those without a name. */
+fun placedWidgets(context: Context): List<Int> =
+    AppWidgetManager.getInstance(context).getAppWidgetIds(ComponentName(context, ButtonsReceiver::class.java)).toList()
+
 /** Entry point of the widget. Renaming it would remove the widgets already placed by the users. */
 class ButtonsReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget = ButtonsWidget()
@@ -115,7 +120,8 @@ class ButtonsWidget : GlanceAppWidget() {
 @Composable
 private fun Content(widgetId: Int, data: AppData, notes: Map<String, Note>, now: Long) {
     val context = LocalContext.current
-    val buttons = data.widgets[widgetId]?.onPhone.orEmpty()
+    val config = data.widgets[widgetId] ?: WidgetConfig()
+    val buttons = config.onPhone
     val theme = data.widgetTheme
     val ink = if (data.transparency > SEE_THROUGH) ON_WALLPAPER else onBackground(theme)
     val frame = GlanceModifier.fillMaxSize()
@@ -130,7 +136,7 @@ private fun Content(widgetId: Int, data: AppData, notes: Map<String, Note>, now:
         }
         return
     }
-    val columns = columnsFor(buttons.size)
+    val columns = columnsFor(buttons.size, config.perRow)
     val rows = buttons.chunked(columns)
     val size = LocalSize.current
     val scale = data.textSize.scale

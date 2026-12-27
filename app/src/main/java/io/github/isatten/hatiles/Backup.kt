@@ -179,8 +179,9 @@ object Backup {
 
     private fun isPicture(name: String) = Images.isValidName(name) || builtInOf(name) != null
 
-    private fun WidgetConfig.sanitized() = copy(
-        buttons = buttons.take(MAX_BUTTONS).map { it.migrated() }.map { button ->
+    private fun WidgetConfig.sanitized(): WidgetConfig = copy(
+        perRow = perRow.takeIf(ROW_SIZES::contains) ?: ROW_SIZES.first(),
+        buttons = buttons.take(ROW_SIZES.max() * ROWS).map { it.migrated() }.map { button ->
             button.copy(
                 holdMs = button.holdMs.coerceIn(500, 5000),
                 blink = button.blink.mapValues { (_, rule) -> rule.copy(after = rule.after.coerceIn(0, MAX_BLINK_AFTER)) },

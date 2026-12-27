@@ -41,17 +41,19 @@ import androidx.compose.ui.zIndex
 import java.util.UUID
 
 /**
- * The buttons in rows of three, plus an empty slot to add another. Holding a card lifts it and,
+ * The buttons in rows as long as those of the widget, plus an empty slot to add another if it fits. Holding a card lifts it and,
  * while it is dragged, the others make room. Cards are placed by hand instead of in rows because
  * a card that changed rows would be created anew, and the drag would be lost.
  */
 @Composable
-fun ReorderableGrid(buttons: List<ButtonConfig>, onMove: (Int, Int) -> Unit, onEdit: (ButtonConfig) -> Unit) {
+fun ReorderableGrid(config: WidgetConfig, onMove: (Int, Int) -> Unit, onEdit: (ButtonConfig) -> Unit) {
+    val buttons = config.buttons
+    val perRow = config.perRow
     val gap = 8.dp
     // The picture and the margins, plus a line of text.
     val height = 98.dp + with(LocalDensity.current) { 26.sp.toDp() }
-    val slots = if (buttons.size < MAX_BUTTONS) buttons.size + 1 else buttons.size
-    val rows = (slots + 2) / 3
+    val slots = if (config.isFull) buttons.size else buttons.size + 1
+    val rows = (slots + perRow - 1) / perRow
     var dragged by remember { mutableStateOf<String?>(null) }
     var position by remember { mutableStateOf(Offset.Zero) }
     val haptics = LocalHapticFeedback.current
@@ -59,12 +61,12 @@ fun ReorderableGrid(buttons: List<ButtonConfig>, onMove: (Int, Int) -> Unit, onE
     val move by rememberUpdatedState(onMove)
 
     BoxWithConstraints(Modifier.fillMaxWidth().height(height * rows + gap * (rows - 1))) {
-        val width = (maxWidth - gap * 2) / 3
+        val width = (maxWidth - gap * (perRow - 1)) / perRow
         val density = LocalDensity.current
         val stepX = with(density) { (width + gap).toPx() }
         val stepY = with(density) { (height + gap).toPx() }
         val center = with(density) { Offset(width.toPx() / 2, height.toPx() / 2) }
-        fun slot(index: Int) = Offset(index % 3 * stepX, index / 3 * stepY)
+        fun slot(index: Int) = Offset(index % perRow * stepX, index / perRow * stepY)
 
         buttons.forEachIndexed { index, button ->
             // Keyed so that the card being dragged survives the changes of order.
@@ -89,10 +91,10 @@ fun ReorderableGrid(buttons: List<ButtonConfig>, onMove: (Int, Int) -> Unit, onE
                                 change.consume()
                                 position += amount
                                 val middle = position + center
-                                val column = (middle.x / stepX).toInt().coerceIn(0, 2)
+                                val column = (middle.x / stepX).toInt().coerceIn(0, perRow - 1)
                                 val row = (middle.y / stepY).toInt().coerceAtLeast(0)
                                 val from = currentButtons.indexOfFirst { it.id == button.id }
-                                val to = (row * 3 + column).coerceAtMost(currentButtons.lastIndex)
+                                val to = (row * perRow + column).coerceAtMost(currentButtons.lastIndex)
                                 if (from >= 0 && to != from) move(from, to)
                             }
                         },
@@ -100,7 +102,7 @@ fun ReorderableGrid(buttons: List<ButtonConfig>, onMove: (Int, Int) -> Unit, onE
                     Column(Modifier.fillMaxSize().padding(8.dp), Arrangement.Center, Alignment.CenterHorizontally) {
                         ButtonImage(button, Phase.CLOSED, stringResource(button.icon.label), Modifier.size(if (button.phone) 72.dp else 52.dp))
                         if (!button.phone) Text(
-                            stringResource(if (button.car) R.string.only_car else R.string.hidden), maxLines = 1,
+                            stringResource(if (button.car) R.string.only_car else R.string.hidden), maxLines = 1, overflow = TextOverflow.Ellipsis,
                             style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary,
                         )
                         Text(button.name, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)

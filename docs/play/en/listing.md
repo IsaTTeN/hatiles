@@ -14,12 +14,12 @@ HAtiles puts your garage, doors, locks, alarm, lights and appliances on the home
 You need your own Home Assistant server and a long-lived access token.
 
 WIDGETS YOUR WAY
-• Up to nine buttons per widget, and as many widgets as you want.
+• Up to twelve buttons per widget, in rows of three or four, and as many widgets as you want.
 • 42 icons: garages, doors, shutters, locks, alarms, lights, appliances, climate, multimedia and more, with search.
 • Buttons for sensors: for example, to know if the washing machine is done.
 • Change the icon of all the states or of just one, or use your own images.
 • Light or dark background, adjustable transparency and three text sizes.
-• Drag the buttons to arrange them.
+• Drag the buttons to arrange them, or move them to another widget.
 
 NO ACCIDENTAL TAPS
 • Protected buttons ask you to hold while a ring fills.

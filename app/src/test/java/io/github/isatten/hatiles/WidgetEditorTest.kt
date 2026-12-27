@@ -1,8 +1,12 @@
 package io.github.isatten.hatiles
 
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProviderInfo
+import android.content.ComponentName
 import android.content.Context
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -24,6 +28,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
@@ -158,6 +163,56 @@ class WidgetEditorTest {
         compose.onNodeWithText("Only in the car").assertIsDisplayed()
         compose.onNodeWithText("Barrier").performScrollTo().performClick()
         compose.onNodeWithText("Show on the phone").performScrollTo().assertIsDisplayed()
+    }
+
+    private fun place(vararg ids: Int) {
+        val info = AppWidgetProviderInfo().apply { provider = ComponentName(context, ButtonsReceiver::class.java) }
+        ids.forEach { shadowOf(AppWidgetManager.getInstance(context)).addBoundWidget(it, info) }
+    }
+
+    @Test fun rowsOfFourHoldTwelveButtons() {
+        compose.onNodeWithText("4").performClick()
+        assertEquals(4, saved().perRow)
+        // One row of four and another of one, so this goes from the first to the last.
+        drag("Door A", 0, 1)
+        assertEquals("BCDEA", order())
+        Store.update { it.copy(widgets = mapOf(7 to WidgetConfig(List(12) { n -> ButtonConfig("$n", "Door $n", IconKind.DOOR, "cover.$n") }, perRow = 4))) }
+        compose.onNodeWithText("Add").assertDoesNotExist()
+        compose.onNodeWithText("3").assertIsNotEnabled()
+        compose.onNodeWithText("To go back to 3 per row, leave no more than 9 buttons.").assertIsDisplayed()
+    }
+
+    @Test fun buttonGoesToAnotherWidget() {
+        place(7, 8, 9)
+        val nine = WidgetConfig(List(9) { ButtonConfig("$it", "n$it", IconKind.DOOR, "cover.n") }, "Garden")
+        Store.update { it.copy(widgets = it.widgets + (9 to nine)) }
+        val door = saved().buttons[1]
+        compose.onNodeWithText("Door B").performScrollTo().performClick()
+        compose.onNodeWithText("Move to another widget").performScrollTo().performClick()
+        compose.onNodeWithText("Garden (full)").assertIsNotEnabled()
+        compose.onNodeWithText("Widget 2").performClick()
+        assertEquals("ACDE", order())
+        assertEquals(listOf(door), Store.data.value.widgets.getValue(8).buttons)
+        compose.onNodeWithText("Widget buttons").assertIsDisplayed()
+        compose.onNodeWithText("Door B").assertDoesNotExist()
+        // The screen goes on with what is stored, not with what it had.
+        compose.onNodeWithText("Widget name").performScrollTo().performTextInput("Home")
+        assertEquals("ACDE", order())
+    }
+
+    @Test fun movingNeedsAnotherWidget() {
+        place(7)
+        compose.onNodeWithText("Door B").performScrollTo().performClick()
+        compose.onNodeWithText("Move to another widget").performScrollTo().performClick()
+        compose.onNodeWithText("There is no other widget on the home screen. Add one first.").assertIsDisplayed()
+    }
+
+    @Test fun changesFromOutsideAreNotUndone() {
+        compose.onNodeWithText("Door B").performScrollTo().performClick()
+        Store.update { it.moveButton("B", 7, 8) }
+        compose.waitForIdle()
+        compose.onNodeWithText("Widget name").performTextInput("Home")
+        assertEquals("ACDE", order())
     }
 
     @Test fun deletingAsksFirst() {

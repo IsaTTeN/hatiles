@@ -62,8 +62,8 @@ class WidgetRenderTest {
         else -> emptyList()
     }
 
-    private fun render(file: String, count: Int, width: Int, height: Int, offline: Boolean = false, transparency: Int = 0, from: List<ButtonConfig> = buttons, size: TextSize = TextSize.NORMAL, theme: WidgetTheme = WidgetTheme.SYSTEM): List<String> {
-        Store.update { AppData(widgets = mapOf(5 to WidgetConfig(from.take(count))), transparency = transparency, textSize = size, widgetTheme = theme, states = states, offline = offline, syncedAt = 1) }
+    private fun render(file: String, count: Int, width: Int, height: Int, offline: Boolean = false, transparency: Int = 0, from: List<ButtonConfig> = buttons, size: TextSize = TextSize.NORMAL, theme: WidgetTheme = WidgetTheme.SYSTEM, perRow: Int = 3): List<String> {
+        Store.update { AppData(widgets = mapOf(5 to WidgetConfig(from.take(count), perRow = perRow)), transparency = transparency, textSize = size, widgetTheme = theme, states = states, offline = offline, syncedAt = 1) }
         val info = AppWidgetProviderInfo().apply { provider = ComponentName(context, ButtonsReceiver::class.java) }
         shadowOf(AppWidgetManager.getInstance(context)).addBoundWidget(5, info)
         val views = runBlocking {
@@ -87,6 +87,24 @@ class WidgetRenderTest {
     @Test @Config(qualifiers = "es-xhdpi") fun nineButtons() {
         val texts = render("nine", 9, 330, 400)
         assertTrue(texts.toString(), texts.containsAll(buttons.map { it.name } + listOf("Cerrada", "Abierta", "Abriendo…", "Encendido")))
+    }
+
+    /** Width of the coloured square behind the icon of that button. */
+    private fun tileWidth(description: String): Int {
+        val found = arrayListOf<View>()
+        lastRoot.findViewsWithText(found, description, View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION)
+        return (found.single().parent as View).width
+    }
+
+    /** The size of the widget on a real phone, where the height is what limits the icons. */
+    @Test @Config(qualifiers = "es-xxhdpi") fun rowsOfFourKeepTheSizeOfTheIcons() {
+        val twelve = buttons + listOf("Patio", "Ático", "Bodega").mapIndexed { i, name -> ButtonConfig("x$i", name, IconKind.LIGHT, "light.f") }
+        render("rows-of-three", 9, 328, 305)
+        val before = tileWidth("Garaje, Cerrada")
+        val texts = render("rows-of-four", 12, 328, 305, from = twelve, perRow = 4)
+        assertTrue(texts.toString(), texts.containsAll(twelve.map { it.name }))
+        assertEquals(before, tileWidth("Garaje, Cerrada"))
+        render("one-row-of-four", 4, 328, 130, perRow = 4)
     }
 
     @Test @Config(qualifiers = "es-night-xhdpi") fun nineButtonsAtNight() { render("night", 9, 330, 400) }

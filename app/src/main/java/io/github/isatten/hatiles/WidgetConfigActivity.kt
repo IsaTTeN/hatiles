@@ -19,6 +19,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -47,6 +48,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 
@@ -69,7 +73,7 @@ class WidgetConfigActivity : ComponentActivity() {
         if (!Store.data.value.widgets[id]?.buttons.isNullOrEmpty()) setResult(RESULT_OK, resultOf(id))
         setContent {
             AppTheme {
-                WidgetEditor(Store.data.value.widgets[id] ?: WidgetConfig(), onChange = { save(id, it) }, onClose = ::finish)
+                WidgetEditor(id, onChange = { save(id, it) }, onClose = ::finish)
             }
         }
     }
@@ -101,10 +105,10 @@ private val buttonSaver = Saver<ButtonConfig?, String>({ Json.encodeToString(it)
 /** Shows the grid of buttons or, while one is being edited, its form. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun WidgetEditor(initial: WidgetConfig, onChange: (WidgetConfig) -> Unit, onClose: () -> Unit) {
+private fun WidgetEditor(id: Int, onChange: (WidgetConfig) -> Unit, onClose: () -> Unit) {
     val context = LocalContext.current
     val resources = LocalResources.current
-    var config by rememberSaveable(stateSaver = configSaver) { mutableStateOf(initial) }
+    var config by rememberSaveable(stateSaver = configSaver) { mutableStateOf(Store.data.value.widgets[id] ?: WidgetConfig()) }
     var editing by rememberSaveable(stateSaver = buttonSaver) { mutableStateOf<ButtonConfig?>(null) }
     // Decided on opening it, so that the form does not change while a button is being added.
     var isNew by rememberSaveable { mutableStateOf(false) }
@@ -115,6 +119,16 @@ private fun WidgetEditor(initial: WidgetConfig, onChange: (WidgetConfig) -> Unit
     fun set(new: WidgetConfig) {
         config = new
         onChange(new)
+    }
+
+    // Moving a button or restoring a backup changes the widget from outside, even with this screen
+    // left open: going on with the old one would undo it.
+    LaunchedEffect(id) {
+        Store.data.map { it.widgets[id] }.filterNotNull().distinctUntilChanged().collect { stored ->
+            val button = editing?.id
+            if (config.buttons.any { it.id == button } && stored.buttons.none { it.id == button }) editing = null
+            config = stored
+        }
     }
 
     LaunchedEffect(attempt) {
@@ -171,7 +185,9 @@ private fun WidgetEditor(initial: WidgetConfig, onChange: (WidgetConfig) -> Unit
                         }
                     },
                 )
-                if (config.buttons.any { it.id == button.id }) DeleteButton(R.string.delete, stringResource(R.string.delete_confirm, button.name)) {
+                val isStored = config.buttons.any { it.id == button.id }
+                if (isStored) MoveButton(id) { target -> Store.update { it.moveButton(button.id, id, target) } }
+                if (isStored) DeleteButton(R.string.delete, stringResource(R.string.delete_confirm, button.name)) {
                     editing = null
                     set(config.copy(buttons = config.buttons.filter { it.id != button.id }))
                 }
@@ -179,6 +195,38 @@ private fun WidgetEditor(initial: WidgetConfig, onChange: (WidgetConfig) -> Unit
         }
     }
 }
+
+/** Takes the button being edited to another widget, which is chosen from a list. */
+@Composable
+private fun MoveButton(from: Int, onMove: (Int) -> Unit) {
+    val context = LocalContext.current
+    val data by Store.data.collectAsState()
+    var choosing by remember { mutableStateOf(false) }
+    TextButton({ choosing = true }) { Text(stringResource(R.string.move_button)) }
+    if (!choosing) return
+    val others = remember { placedWidgets(context).withIndex().filter { it.value != from } }
+    AlertDialog(
+        onDismissRequest = { choosing = false },
+        confirmButton = { TextButton({ choosing = false }) { Text(stringResource(R.string.cancel)) } },
+        title = { Text(stringResource(R.string.move_button)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
+                if (others.isEmpty()) Text(stringResource(R.string.move_none))
+                others.forEach { (index, id) ->
+                    val widget = data.widgets[id] ?: WidgetConfig()
+                    val name = nameOf(widget, index)
+                    OutlinedButton({ choosing = false; onMove(id) }, Modifier.fillMaxWidth(), enabled = !widget.isFull) {
+                        Text(if (widget.isFull) stringResource(R.string.move_full, name) else name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+        },
+    )
+}
+
+/** The name of a widget or, without one, its place among those on the home screen. */
+@Composable
+fun nameOf(widget: WidgetConfig, index: Int): String = widget.name.ifBlank { stringResource(R.string.widget_default_name, index + 1) }
 
 /** Deletes something, after asking. */
 @Composable
@@ -218,9 +266,20 @@ private fun Grid(config: WidgetConfig, onChange: (WidgetConfig) -> Unit, onEdit:
         label = { Text(stringResource(R.string.widget_name)) },
         placeholder = { Text(stringResource(R.string.widget_name_example)) }, singleLine = true,
     )
-    Text(stringResource(R.string.widget_help))
+    Text(stringResource(R.string.per_row), style = MaterialTheme.typography.titleMedium)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        ROW_SIZES.forEach { size ->
+            // Buttons that no longer fit are never dropped: the user decides which ones go.
+            FilterChip(size == config.perRow, { onChange(config.copy(perRow = size)) }, { Text("$size") }, enabled = config.buttons.size <= size * ROWS)
+        }
+    }
+    val smallest = ROW_SIZES.min()
+    if (config.buttons.size > smallest * ROWS) {
+        Text(stringResource(R.string.per_row_full, smallest, smallest * ROWS), style = MaterialTheme.typography.bodySmall)
+    }
+    Text(stringResource(R.string.widget_help, config.capacity))
     ReorderableGrid(
-        config.buttons, onMove = { from, to -> onChange(config.copy(buttons = config.buttons.moved(from, to))) }, onEdit = onEdit,
+        config, onMove = { from, to -> onChange(config.copy(buttons = config.buttons.moved(from, to))) }, onEdit = onEdit,
     )
     // Only the launcher can take the widget itself away, and the question says how.
     if (config != WidgetConfig()) DeleteButton(R.string.empty_widget, stringResource(R.string.empty_widget_confirm)) { onChange(WidgetConfig()) }
