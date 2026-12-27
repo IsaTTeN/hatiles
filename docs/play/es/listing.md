@@ -15,7 +15,8 @@ Necesitas tener tu propio servidor de Home Assistant y un token de acceso de lar
 
 WIDGETS A TU GUSTO
 • Hasta doce botones por widget, en filas de tres o cuatro, y todos los widgets que quieras.
-• 42 iconos: garajes, puertas, persianas, cerraduras, alarmas, luces, electrodomésticos, clima, multimedia y más, con buscador.
+• 43 iconos: garajes, puertas, persianas, cerraduras, alarmas, luces, electrodomésticos, clima, multimedia y más, con buscador.
+• Un botón que abre Home Assistant y se pone naranja cuando hay actualizaciones pendientes.
 • Botones para sensores: por ejemplo, saber si la lavadora ha terminado.
 • Cambia el icono de todos los estados o de uno solo, o usa tus propias imágenes.
 • Fondo claro u oscuro, transparencia ajustable y tres tamaños de texto.

@@ -48,11 +48,13 @@ data class AppData(
     val bases: List<String> get() = listOf(localUrl, externalUrl).filter { it.isNotEmpty() }
     val configured: Boolean get() = bases.isNotEmpty() && token.isNotEmpty()
     val watched: Set<String> get() = widgets.values.flatMap { it.buttons }.flatMap { it.sources }.toSet() + arrivals.map { it.entity } + conditions.map { it.entity }
+    /** What to follow entity by entity: the updates are those found the last time all were read. */
+    val followed: Set<String> get() = watched + states.keys.filter(::isUpdate) - UPDATES
     private val conditions: Set<Condition> get() =
         widgets.values.flatMap { it.buttons }.flatMap { it.blink.values }.mapNotNull { it.onlyIf }.toSet()
     /** Buttons for the car; one that is in several widgets appears once. */
     val carButtons: List<ButtonConfig> get() =
-        widgets.values.flatMap { it.buttons }.filter { it.car }.distinctBy { listOf(it.entity, it.service, it.name) }
+        widgets.values.flatMap { it.buttons }.filter { it.car && !it.opensHome }.distinctBy { listOf(it.entity, it.service, it.name) }
 
     /** Gives the restored widgets that are waiting to those of [placed] never set up, in order. */
     fun adopt(placed: Collection<Int>): AppData {
@@ -74,8 +76,16 @@ data class AppData(
     /** The data with the states just read of the entities that are in use. */
     fun with(readings: Map<String, Reading>, now: Long): AppData {
         val changes = readings.mapValues { (id, new) -> new.since ?: since[id].takeIf { states[id] == new.state } ?: now }
-        val newStates = (states + readings.states()).filterKeys(watched::contains)
-        val newSince = (since + changes).filterKeys(watched::contains)
+        val watched = watched
+        fun matters(id: String) = id in watched || UPDATES in watched && isUpdate(id)
+        // Along with the summary come all the updates there are, so the others are gone.
+        val known = if (UPDATES in readings) states.filterKeys { !isUpdate(it) } else states
+        var newStates = (known + readings.states()).filterKeys(::matters)
+        var newSince = (since + changes).filterKeys(newStates::containsKey)
+        if (UPDATES in newStates) {
+            newStates = newStates + (UPDATES to updatesIn(newStates))
+            if (newStates[UPDATES] != states[UPDATES]) newSince = newSince + (UPDATES to now)
+        }
         val held = conditions.filter { it.holds(newStates) }.associateWith { heldSince[it] ?: newSince[it.entity] ?: now }
         return copy(states = newStates, since = newSince, heldSince = held)
     }

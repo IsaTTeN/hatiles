@@ -109,6 +109,10 @@ enum class IconKind(
     CONSOLE(Family.POWER, Category.MEDIA, R.string.icon_console, R.drawable.ic_console_closed, R.drawable.ic_console_open),
     PROJECTOR(Family.POWER, Category.MEDIA, R.string.icon_projector, R.drawable.ic_projector_closed, R.drawable.ic_projector_open),
     COMPUTER(Family.POWER, Category.MEDIA, R.string.icon_computer, R.drawable.ic_computer_closed, R.drawable.ic_computer_open),
+    HOME_ASSISTANT(
+        Family.POWER, Category.MEDIA, R.string.home_assistant, R.drawable.ic_home_assistant_closed, R.drawable.ic_home_assistant_open,
+        moving = R.drawable.ic_home_assistant_moving,
+    ),
     LIGHT(Family.POWER, Category.ENERGY, R.string.icon_light, R.drawable.ic_light_closed, R.drawable.ic_light_open),
     FLOOR_LAMP(Family.POWER, Category.ENERGY, R.string.icon_floor_lamp, R.drawable.ic_floor_lamp_closed, R.drawable.ic_floor_lamp_open),
     LED_STRIP(Family.POWER, Category.ENERGY, R.string.icon_led_strip, R.drawable.ic_led_strip_closed, R.drawable.ic_led_strip_open),
@@ -133,6 +137,7 @@ fun iconsOf(entity: String): List<IconKind> = when (domainOf(entity)) {
     "light" -> listOf(IconKind.LIGHT, IconKind.FLOOR_LAMP, IconKind.LED_STRIP)
     "switch", "input_boolean" -> listOf(IconKind.SWITCH, IconKind.PLUG, IconKind.LIGHT)
     "binary_sensor" -> listOf(IconKind.MOTION, IconKind.DOOR, IconKind.WINDOW)
+    "update" -> listOf(IconKind.HOME_ASSISTANT)
     else -> emptyList()
 }
 
@@ -225,12 +230,20 @@ fun forWindow(button: ButtonConfig): ButtonConfig = if (!button.doorLock) button
 /** The state in words. Without [states], the ways to arm an alarm are not told apart. */
 @StringRes
 fun labelOf(button: ButtonConfig, phase: Phase, states: Map<String, String> = emptyMap()): Int? = when {
+    button.opensHome -> homeLabel(phase)
     button.alarm || button.icon.family == Family.ALARM -> alarmLabel(phase, button.watched?.let(states::get))
     button.icon == IconKind.SMART_LOCK -> doorLockLabel(phase)
     button.icon.family == Family.POWER && button.tellsWork -> workLabel(phase, button.watched?.let(states::get))
     // Only a sensor detects things; a switch with that icon is just on or off.
     button.icon.family == Family.SENSOR && button.watched?.let(::domainOf) != "binary_sensor" -> plainLabel(Family.POWER, phase)
     else -> plainLabel(button.icon.family, phase)
+}
+
+@StringRes
+private fun homeLabel(phase: Phase): Int = when (phase) {
+    Phase.OPEN -> R.string.updates_on
+    Phase.CLOSED -> R.string.updates_off
+    else -> R.string.state_unknown
 }
 
 @StringRes

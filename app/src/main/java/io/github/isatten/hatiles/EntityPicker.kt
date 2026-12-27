@@ -47,7 +47,7 @@ fun EntityPicker(entities: List<Entity>?, none: String?, onDismiss: () -> Unit, 
                     items(found, key = { it.id }) { entity ->
                         ListItem(
                             { Text(entity.name) }, Modifier.clickable { onPick(entity) },
-                            supportingContent = { Text(entity.id) }, trailingContent = { Text(entity.state.take(16)) },
+                            supportingContent = { Text(if (entity.id == UPDATES) stringResource(R.string.home_help) else entity.id) }, trailingContent = { Text(entity.state.take(16)) },
                         )
                     }
                 }

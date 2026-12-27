@@ -55,7 +55,10 @@ fun ButtonEditor(button: ButtonConfig, isNew: Boolean, entities: List<Entity>?, 
     } else {
         StateIcons(button, onChange)
     }
-    if (button.alarm) AlarmActions(button, entities, onChange) { picking = it }
+    if (button.opensHome) {
+        EntityField(stringResource(R.string.action_entity), stringResource(R.string.home_assistant)) { picking = Role.OPENS }
+        Text(stringResource(R.string.home_help), style = MaterialTheme.typography.bodySmall)
+    } else if (button.alarm) AlarmActions(button, entities, onChange) { picking = it }
     else if (button.doorLock) DoorLockActions(button, entities, onChange) { picking = it }
     else if (!button.viewOnly && button.icon.family == Family.LOCK || isLock(button.entity)) LockActions(button, entities, onChange) { picking = it }
     else SingleAction(button, onChange) { picking = it }
@@ -64,15 +67,15 @@ fun ButtonEditor(button: ButtonConfig, isNew: Boolean, entities: List<Entity>?, 
         label = { Text(stringResource(R.string.name)) }, singleLine = true,
     )
     // A door lock already tells its state, unless it is made of other things.
-    if (button.entity.isNotEmpty() && !button.alarm && (!button.doorLock || button.lockEntity == null || button.stateEntity != null)) {
+    if (button.entity.isNotEmpty() && !button.alarm && !button.opensHome && (!button.doorLock || button.lockEntity == null || button.stateEntity != null)) {
         StateSource(button, onChange) { picking = Role.STATE }
     }
     BlinkOptions(button, entities, blinking, { blinking = it }, onChange) { picking = Role.CONDITION }
     if (button.viewOnly) Text(stringResource(R.string.view_only), style = MaterialTheme.typography.bodySmall)
-    else HoldOptions(button, onChange)
+    else if (!button.opensHome) HoldOptions(button, onChange)
     if (button.doorLock) TapAction(button, onChange)
     Toggle(stringResource(R.string.phone), button.phone) { onChange(button.copy(phone = it)) }
-    Toggle(stringResource(R.string.car), button.car) { onChange(button.copy(car = it)) }
+    if (!button.opensHome) Toggle(stringResource(R.string.car), button.car) { onChange(button.copy(car = it)) }
 
     Text(
         stringResource(if (button.isComplete) R.string.autosaved else R.string.incomplete), style = MaterialTheme.typography.bodySmall,
@@ -91,10 +94,11 @@ fun ButtonEditor(button: ButtonConfig, isNew: Boolean, entities: List<Entity>?, 
 @Composable
 private fun IconPicker(button: ButtonConfig, onChange: (ButtonConfig) -> Unit) {
     var choosing by rememberSaveable { mutableStateOf(false) }
+    val home = stringResource(R.string.home_assistant)
     OutlinedCard({ choosing = true }, Modifier.fillMaxWidth()) {
         Row(Modifier.padding(12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-            Image(painterResource(button.icon.closed), null, Modifier.size(64.dp))
-            Image(painterResource(button.icon.unlocked), null, Modifier.size(64.dp))
+            DrawingImage(button.icon.closed, null, Modifier.size(64.dp))
+            DrawingImage(button.icon.unlocked, null, Modifier.size(64.dp))
             Column {
                 Text(stringResource(button.icon.label), style = MaterialTheme.typography.titleMedium)
                 Text(stringResource(R.string.change_icon), color = MaterialTheme.colorScheme.primary)
@@ -103,8 +107,12 @@ private fun IconPicker(button: ButtonConfig, onChange: (ButtonConfig) -> Unit) {
     }
     if (choosing) IconChooser(stringResource(R.string.icon), button, button.icon, { choosing = false }) { icon ->
         choosing = false
-        // A new button is protected by default unless it is a light, a switch…
-        onChange(button.copy(icon = icon, hold = if (button.entity.isEmpty()) !icon.family.plain else button.hold))
+        val free = leavingHome(button, home)
+        onChange(
+            if (icon == IconKind.HOME_ASSISTANT && free.entity.isEmpty()) openingHome(free.copy(icon = icon), home)
+            // A new button is protected by default unless it is a light, a switch…
+            else free.copy(icon = icon, hold = if (free.entity.isEmpty()) !icon.family.plain else free.hold),
+        )
     }
 }
 
@@ -319,9 +327,10 @@ private fun RolePicker(role: Role, button: ButtonConfig, blinking: Phase?, entit
         Role.CLOSES -> entities?.filter { servicesOf(it.id).isNotEmpty() }
         // What can be pressed goes first; of the sensors, those that measure have no state to draw.
         Role.OPENS -> entities?.filter { servicesOf(it.id).isNotEmpty() || isAlarm(it.id) || (isSensor(it.id) && it.state.toDoubleOrNull() == null) }
-            ?.sortedBy { isSensor(it.id) }
+            ?.sortedBy { isSensor(it.id) }?.let { listOf(Entity(UPDATES, stringResource(R.string.home_assistant), "")) + it }
     }
     val names = IconKind.entries.associateWith { stringResource(it.label) }
+    val home = stringResource(R.string.home_assistant)
     EntityPicker(candidates, none, onDismiss) { entity ->
         onPick(
             when (role) {
@@ -332,11 +341,13 @@ private fun RolePicker(role: Role, button: ButtonConfig, blinking: Phase?, entit
                 } ?: button
                 Role.DOOR -> button.copy(doorEntity = entity?.id, doorInverted = false)
                 Role.CLOSES -> button.copy(closeEntity = entity?.id, closeService = null)
-                Role.OPENS -> if (entity == null) button
+                Role.OPENS -> if (entity == null || entity.id == button.entity) button
+                else if (entity.id == UPDATES) openingHome(button.copy(icon = iconFor(button, entity, names::getValue)), home)
                 else {
-                    val icon = iconFor(button, entity, names::getValue)
-                    val hold = if (icon == button.icon) button.hold else !icon.family.plain
-                    button.copy(icon = icon, hold = hold, entity = entity.id, name = button.name.ifBlank { entity.name.take(40) })
+                    val free = leavingHome(button, home)
+                    val icon = iconFor(free, entity, names::getValue)
+                    val hold = if (icon == free.icon) free.hold else !icon.family.plain
+                    free.copy(icon = icon, hold = hold, entity = entity.id, name = free.name.ifBlank { entity.name.take(40) })
                         .let { it.copy(service = defaultFor(it, entity)) }
                 }
             },

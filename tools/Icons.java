@@ -811,8 +811,20 @@ public class Icons {
         icon("ic_switch_open"); toggle(true);
         icon("ic_computer_closed"); computer(false);
         icon("ic_computer_open"); computer(true);
+        icon("ic_home_assistant_closed"); homeAssistant("#29B6F6", "#0288D1", "M36,55l8,8l16,-16");
+        icon("ic_home_assistant_open"); homeAssistant("#FFA726", "#EF6C00", "M48,67V44M38,53l10,-10l10,10");
+        icon("ic_home_assistant_moving"); homeAssistant("#90A4AE", "#607D8B", "");
         icon("ic_tv_closed"); television(false);
         icon("ic_tv_open"); television(true);
+    }
+
+    // --- Home Assistant ---------------------------------------------------
+
+    /** Stands in for the logo of Home Assistant, which is a trademark, on phones without its app. */
+    static void homeAssistant(String top, String bottom, String mark) {
+        fill(rect(2, 2, 92, 92, 22), down(2, 94, top, bottom));
+        fill("M44.5,18.5a5,5 0 0 1 7,0L76,42.5a6,6 0 0 1 2,4.5V71a6,6 0 0 1 -6,6H24a6,6 0 0 1 -6,-6V47a6,6 0 0 1 2,-4.5z", "#FFFFFF");
+        if (!mark.isEmpty()) line(mark, bottom, 6);
     }
 
     // --- Logo --------------------------------------------------------------
@@ -936,7 +948,7 @@ public class Icons {
             {"padlock", "Padlock"}, {"shield", "Alarm"}, {"alarm_panel", "Alarm keypad"}, {"siren", "Siren"}, {"camera", "Camera"}, {"motion", "Motion"},
             {"washer", "Washing machine"}, {"dryer", "Dryer"}, {"dishwasher", "Dishwasher"}, {"fridge", "Fridge"}, {"oven", "Oven"}, {"coffee", "Coffee maker"},
             {"vacuum", "Robot vacuum"}, {"water_heater", "Water heater"}, {"air_conditioner", "Air conditioner"}, {"radiator", "Radiator"}, {"fan", "Fan"}, {"sprinkler", "Irrigation"},
-            {"tv", "Television"}, {"speakers", "Speakers"}, {"soundbar", "Sound bar"}, {"console", "Game console"}, {"projector", "Projector"}, {"computer", "Computer"},
+            {"tv", "Television"}, {"speakers", "Speakers"}, {"soundbar", "Sound bar"}, {"console", "Game console"}, {"projector", "Projector"}, {"computer", "Computer"}, {"home_assistant", "Home Assistant"},
             {"light", "Light"}, {"floor_lamp", "Floor lamp"}, {"led_strip", "LED strip"}, {"switch", "Switch"}, {"plug", "Plug"}, {"car_charger", "Car charger"}};
 
         StringBuilder b = new StringBuilder();
@@ -947,7 +959,7 @@ public class Icons {
             b.append("<text text-anchor=\"middle\" x=\"" + n(x + 100.5) + "\" y=\"" + n(y + 119) + "\" fill=\"#1B2530\" font-size=\"16\" font-weight=\"600\""
                 + " font-family=\"Segoe UI, Roboto, sans-serif\">" + names[i][1] + "</text>");
         }
-        return page(1276, 1004, b.toString());
+        return page(1276, 1146, b.toString());
 
     }
 

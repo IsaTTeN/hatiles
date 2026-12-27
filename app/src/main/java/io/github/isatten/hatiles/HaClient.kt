@@ -45,7 +45,15 @@ class HaClient(private val bases: List<String>, private val token: String) {
     /** Reads the given entities; returns the base URL that answered along with their states. */
     suspend fun states(ids: Collection<String>): Pair<String, Map<String, Reading>> = firstReachable { base ->
         if (ids.isEmpty()) get(base, "/api/")
-        ids.associateWith { state(base, it) }
+        if (UPDATES in ids) statesAmongAll(base, ids) else ids.associateWith { state(base, it) }
+    }
+
+    /** The given entities and every update, in a single request. */
+    private fun statesAmongAll(base: String, ids: Collection<String>): Map<String, Reading> {
+        val all = Json.parseToJsonElement(get(base, "/api/states").second).jsonArray.map { it.jsonObject }
+            .associate { it.getValue("entity_id").jsonPrimitive.content to readingIn(it) }
+        val updates = all.filterKeys(::isUpdate)
+        return ids.associateWith { all[it] ?: Reading("unavailable") } + updates + (UPDATES to Reading(updatesIn(updates.states())))
     }
 
     suspend fun entities(): List<Entity> = firstReachable { base ->
@@ -113,6 +121,10 @@ class HaClient(private val bases: List<String>, private val token: String) {
             if ("message" !in json) throw IOException("HTTP 404")
             return Reading("unavailable")
         }
+        return readingIn(json)
+    }
+
+    private fun readingIn(json: JsonObject): Reading {
         val since = (json["last_changed"] as? JsonPrimitive)?.contentOrNull?.let {
             try { OffsetDateTime.parse(it).toInstant().toEpochMilli() } catch (_: DateTimeParseException) { null }
         }

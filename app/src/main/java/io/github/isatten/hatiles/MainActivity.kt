@@ -158,7 +158,7 @@ private fun ConnectionCard() {
             }
             busy = false
             LiveService.sync(context)
-            Home.refresh()
+            Home.refresh(everything = true)
         }
     }
 

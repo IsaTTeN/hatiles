@@ -3,6 +3,11 @@
 Versions marked with 📦 can be downloaded from the
 [releases](https://github.com/IsaTTeN/hatiles/releases); the others are steps between them.
 
+## 0.19.0 (2026-12-27)
+
+- Added: a button that opens the Home Assistant app and tells whether updates are waiting. It is blue
+  when everything is up to date and orange otherwise; updates skipped in Home Assistant do not count.
+
 ## 0.18.0 (2026-12-27)
 
 - Added: rows of four buttons, up to twelve in a widget. It is chosen in each widget; those already

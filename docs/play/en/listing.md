@@ -15,7 +15,8 @@ You need your own Home Assistant server and a long-lived access token.
 
 WIDGETS YOUR WAY
 • Up to twelve buttons per widget, in rows of three or four, and as many widgets as you want.
-• 42 icons: garages, doors, shutters, locks, alarms, lights, appliances, climate, multimedia and more, with search.
+• 43 icons: garages, doors, shutters, locks, alarms, lights, appliances, climate, multimedia and more, with search.
+• A button that opens Home Assistant and turns orange when an update is waiting.
 • Buttons for sensors: for example, to know if the washing machine is done.
 • Change the icon of all the states or of just one, or use your own images.
 • Light or dark background, adjustable transparency and three text sizes.

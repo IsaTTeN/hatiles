@@ -52,7 +52,7 @@ fun servicesOf(entity: String): List<String> = SERVICES[domainOf(entity)].orEmpt
  */
 fun hasOwnState(icon: IconKind, entity: String): Boolean = when (domainOf(entity)) {
     in STATELESS -> false
-    "cover", "valve", "lock", "binary_sensor", "sensor" -> true
+    "cover", "valve", "lock", "binary_sensor", "sensor", "update" -> true
     else -> icon.family.plain
 }
 

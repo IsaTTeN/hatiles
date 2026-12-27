@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory
 import android.graphics.ImageDecoder
 import android.net.Uri
 import android.util.LruCache
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -72,6 +73,10 @@ object Images {
         return bitmap
     }
 
+    /** What does not come from the resources of the app: an uploaded picture, or the logo of Home Assistant. */
+    fun small(context: Context, button: ButtonConfig, phase: Phase): Bitmap? =
+        imageOf(button, phase)?.let { load(context, it, SMALL) } ?: HomeApp.logo(context, drawableOf(button, phase), SMALL)
+
     /** Deletes the pictures no button uses, sparing recent ones: they may be in an unsaved edit. */
     fun clean(context: Context, data: AppData) {
         val used = usedBy(data.widgets.values + data.spare)
@@ -87,5 +92,13 @@ fun ButtonImage(button: ButtonConfig, phase: Phase, description: String?, modifi
     val name = imageOf(button, phase)
     val own = remember(name) { name?.let { Images.load(context, it, 512) }?.asImageBitmap() }
     if (own != null) Image(own, description, modifier)
-    else Image(painterResource(drawableOf(button, phase)), description, modifier)
+    else DrawingImage(drawableOf(button, phase), description, modifier)
+}
+
+/** A built-in drawing, or the logo it stands in for. */
+@Composable
+fun DrawingImage(@DrawableRes drawing: Int, description: String?, modifier: Modifier) {
+    val context = LocalContext.current
+    val logo = remember(drawing) { HomeApp.logo(context, drawing, 512)?.asImageBitmap() }
+    if (logo != null) Image(logo, description, modifier) else Image(painterResource(drawing), description, modifier)
 }

@@ -64,10 +64,12 @@ data class ButtonConfig(
     val alarm: Boolean get() = isAlarm(entity)
     /** Only shows a state: there is nothing to press. */
     val viewOnly: Boolean get() = isSensor(entity)
+    /** Opens the Home Assistant app instead of asking anything of an entity. */
+    val opensHome: Boolean get() = entity == UPDATES
     /** Its state tells what an appliance is doing, and not just whether it is on. */
     val tellsWork: Boolean get() = watched?.let(::domainOf) in WORKERS
     /** The lock of a door, where taking the key off and opening are different things. */
-    val doorLock: Boolean get() = icon == IconKind.SMART_LOCK && !alarm && !viewOnly
+    val doorLock: Boolean get() = icon == IconKind.SMART_LOCK && !alarm && !viewOnly && !opensHome
     /** Opening and closing are different actions, each with its own picture in the overlay. */
     val twoWay: Boolean get() = !doorLock && !alarm && !viewOnly && (isLock(entity) || (icon.family == Family.LOCK && closeEntity != null))
     /** Of the entities of a door lock, the one that is a lock. */

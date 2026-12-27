@@ -228,6 +228,11 @@
     <string name="move_button">Move to another widget</string>
     <string name="move_none">There is no other widget on the home screen. Add one first.</string>
     <string name="move_full">%1$s (full)</string>
+    <string name="home_assistant" translatable="false">Home Assistant</string>
+    <string name="home_help">Opens the Home Assistant app. Blue: up to date. Orange: an update is waiting, not counting those you skipped.</string>
+    <string name="home_missing">There is no app to open Home Assistant with</string>
+    <string name="updates_on">Update waiting</string>
+    <string name="updates_off">Up to date</string>
     <string name="delete_spare">Delete this widget from the backup? The backup file is not changed.</string>
     <string name="unsaved">Changes not saved yet</string>
     <string name="icon_garden_gate">Garden gate</string>

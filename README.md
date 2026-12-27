@@ -33,13 +33,15 @@ shows the real state of what it controls, and pressing it acts on it.
   or PIN. The code is never saved.
 - 🔔 **Blinking icons.** Choose the states that deserve attention: a garage left open, a door nobody
   locked. Each one can wait some minutes and depend on another entity, such as you not being home.
+- 🏠 **Home Assistant at a glance.** A button that opens its app: blue when it is up to date, orange when
+  an update is waiting, not counting the ones you skipped.
 - 🚗 **Android Auto.** Your buttons on the car screen, with a single tap. Each one can be on the phone,
   in the car or in both.
 - ⚡ **Real time**, optionally, through a permanent connection. Otherwise the widgets refresh when
   pressed and about every 15 minutes, so blinking can start late.
 - 🧺 **Appliances.** Running, paused or finished, if Home Assistant tells it. Sensors can have a button
   too, which only shows their state.
-- 🎨 **Yours.** 42 icons to choose from, with search, categories and suggestions. Tap an icon of a button
+- 🎨 **Yours.** 43 icons to choose from, with search, categories and suggestions. Tap an icon of a button
   to change all its states or just that one, also for an image of your own. Light or dark background
   and adjustable transparency. Drag the buttons to reorder them; changes are saved as you make them.
 - 👓 **Easy to read.** Three text sizes for the widgets.
@@ -49,8 +51,12 @@ shows the real state of what it controls, and pressing it acts on it.
 ## 🖼️ Icons
 
 <p align="center">
-  <img src="docs/icons.png" alt="The 42 built-in icons, closed or off and open or on">
+  <img src="docs/icons.png" alt="The 43 built-in icons, closed or off and open or on">
 </p>
+
+The logo of Home Assistant is a trademark of the Open Home Foundation and is not part of HAtiles. The button
+that opens it takes the logo from the icon of the app on your phone; without the app, the drawing above
+is shown and the button opens the website of your server.
 
 ## 🚀 Getting started
 
@@ -145,6 +151,7 @@ pictures in `app/build/`.
 | `Images`, `OwnImages`, `IconChooser` | Uploaded images, the pictures of each state, and the choice of an icon with its search and suggestions |
 | `Backup` | Saving and restoring the settings |
 | `CarService` | Android Auto |
+| `HomeApp`, `OpenHomeActivity` | The button that opens Home Assistant: its logo, its updates and what to open |
 | `Arrival`, `ArrivalCard` | The notice in the car when arriving |
 
 All the artwork is code. Edit `tools/Icons.java` and run:

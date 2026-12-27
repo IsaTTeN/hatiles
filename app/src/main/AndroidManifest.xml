@@ -9,6 +9,12 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
 
+    <!-- To open the Home Assistant app and show its logo. -->
+    <queries>
+        <package android:name="io.homeassistant.companion.android" />
+        <package android:name="io.homeassistant.companion.android.minimal" />
+    </queries>
+
     <!-- Cleartext is allowed because Home Assistant is usually plain HTTP inside the LAN. -->
     <application
         android:name=".App"
@@ -41,6 +47,13 @@
             android:exported="false"
             android:taskAffinity=""
             android:theme="@style/Theme.App.Overlay" />
+
+        <activity
+            android:name=".OpenHomeActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay" />
 
         <receiver android:name=".ButtonsReceiver" android:exported="true" android:label="@string/app_name">
             <intent-filter>

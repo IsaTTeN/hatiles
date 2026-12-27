@@ -51,7 +51,7 @@ class WidgetRenderTest {
     )
     private lateinit var last: Bitmap
     private lateinit var lastRoot: View
-    private val states = mapOf(
+    private val states = mutableMapOf(
         "cover.a" to "closed", "cover.b" to "open", "binary_sensor.c" to "on", "lock.d" to "locked", "lock.e" to "unlocked", "lock.f" to "unlocked", "binary_sensor.off" to "off",
         "light.f" to "on", "switch.g" to "off", "cover.i" to "opening",
     )
@@ -143,6 +143,19 @@ class WidgetRenderTest {
         assertTrue("${target.width} x ${target.height}", target.width >= 80 && target.height >= 48)
         target.performClick()
         assertEquals(MainActivity::class.java.name, shadowOf(context as Application).nextStartedActivity.component?.className)
+    }
+
+    @Test @Config(qualifiers = "es-xhdpi") fun homeAssistantButtonOpensItAndTellsOfUpdates() {
+        val home = openingHome(ButtonConfig("h", "", IconKind.HOME_ASSISTANT, ""), "Home Assistant")
+        assertTrue("Sin datos" in render("home-unknown", 1, 120, 150, from = listOf(home)))
+        val found = arrayListOf<View>()
+        lastRoot.findViewsWithText(found, "Home Assistant, Sin datos", View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION)
+        generateSequence(found.single()) { it.parent as? View }.first { it.hasOnClickListeners() }.performClick()
+        assertEquals(OpenHomeActivity::class.java.name, shadowOf(context as Application).nextStartedActivity.component?.className)
+        states[UPDATES] = "on"
+        assertTrue("Por actualizar" in render("home-updates", 1, 120, 150, from = listOf(home)))
+        states[UPDATES] = "off"
+        assertTrue("Al día" in render("home-fine", 1, 120, 150, from = listOf(home)))
     }
 
     @Test @Config(qualifiers = "es-xhdpi") fun offlineShowsNoState() {

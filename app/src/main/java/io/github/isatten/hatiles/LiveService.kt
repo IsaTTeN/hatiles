@@ -67,7 +67,7 @@ class LiveService : Service() {
         getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(networkCallback)
         ContextCompat.registerReceiver(this, unlocked, IntentFilter(Intent.ACTION_USER_PRESENT), ContextCompat.RECEIVER_NOT_EXPORTED)
         scope.launch {
-            Store.data.map { Target(it.bases, it.token, it.watched, it.authFailed) }.distinctUntilChanged().collectLatest(::keepConnected)
+            Store.data.map { Target(it.bases, it.token, it.followed, it.authFailed) }.distinctUntilChanged().collectLatest(::keepConnected)
         }
     }
 

@@ -58,7 +58,8 @@ fun iconsNamedIn(text: String, label: (IconKind) -> String): List<IconKind> {
     val found = wordsOf(text).toSet()
     // Entities are often named in another language than that of the phone.
     fun score(words: List<String>) = words.filter { it.length > 2 }.let { w -> w.count(found::contains).let { it + it / (w.size + 1f) } }
-    return IconKind.entries.map { it to maxOf(score(wordsOf(label(it))), score(wordsOf(it.name))) }
+    // "Home" is in the name of many things that are not Home Assistant.
+    return IconKind.entries.filter { it != IconKind.HOME_ASSISTANT }.map { it to maxOf(score(wordsOf(label(it))), score(wordsOf(it.name))) }
         .filter { it.second > 0 }.sortedByDescending { it.second }.map { it.first }
 }
 
@@ -134,7 +135,7 @@ private fun IconCell(drawings: List<Int>, name: String, chosen: Boolean, onClick
     ) {
         Column(Modifier.fillMaxWidth().padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Row {
-                drawings.forEach { Image(painterResource(it), null, Modifier.size(if (drawings.size > 1) 44.dp else 60.dp)) }
+                drawings.forEach { DrawingImage(it, null, Modifier.size(if (drawings.size > 1) 44.dp else 60.dp)) }
             }
             Text(
                 name, style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center,

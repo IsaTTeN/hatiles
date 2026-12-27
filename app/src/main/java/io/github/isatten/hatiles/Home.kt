@@ -33,6 +33,8 @@ object Home {
     val notes = MutableStateFlow<Map<String, Note>>(emptyMap())
     /** Moves on when a button has to start blinking: nothing else would redraw it. */
     val clock = MutableStateFlow(0L)
+    private const val UPDATES_EVERY = 10 * 60_000L
+    @Volatile private var updatesReadAt = 0L
     val arrivals = MutableSharedFlow<Arrival>(extraBufferCapacity = 4)
 
     fun client(data: AppData = Store.data.value) = HaClient(data.bases, data.token)
@@ -49,11 +51,16 @@ object Home {
 
     fun markFailed(e: IOException) = Store.update { it.copy(offline = true, authFailed = it.authFailed || e is AuthException) }
 
-    suspend fun refresh() {
+    /** Reads the states again. Looking for updates means reading them all, so it is not done every time unless [everything] is. */
+    suspend fun refresh(everything: Boolean = false) {
         val data = Store.data.value
         if (!data.configured || data.authFailed || data.watched.isEmpty()) return
+        val now = System.currentTimeMillis()
+        val recent = UPDATES in data.states && now - updatesReadAt in 0..UPDATES_EVERY
+        val ids = if (recent && !everything) data.watched - UPDATES else data.watched
         try {
-            applyStates(client(data).states(data.watched).second)
+            applyStates(client(data).states(ids).second)
+            if (UPDATES in ids) updatesReadAt = now
         } catch (e: IOException) {
             markFailed(e)
         }

@@ -228,6 +228,10 @@
     <string name="move_button">Mover a otro widget</string>
     <string name="move_none">No hay ningún otro widget en la pantalla de inicio. Añade uno primero.</string>
     <string name="move_full">%1$s (lleno)</string>
+    <string name="home_help">Abre la app de Home Assistant. Azul: al día. Naranja: hay alguna actualización pendiente, sin contar las que has ignorado.</string>
+    <string name="home_missing">No hay ninguna app con la que abrir Home Assistant</string>
+    <string name="updates_on">Por actualizar</string>
+    <string name="updates_off">Al día</string>
     <string name="delete_spare">¿Eliminar este widget de la copia? El archivo de la copia no cambia.</string>
     <string name="unsaved">Cambios sin guardar</string>
     <string name="icon_garden_gate">Portón de jardín</string>
