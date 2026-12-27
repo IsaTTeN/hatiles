@@ -17,7 +17,7 @@ WIDGETS YOUR WAY
 • Up to nine buttons per widget, and as many widgets as you want.
 • 42 icons: garages, doors, shutters, locks, alarms, lights, appliances, climate, multimedia and more, with search.
 • Buttons for sensors: for example, to know if the washing machine is done.
-• Use another icon or your own image for each state.
+• Change the icon of all the states or of just one, or use your own images.
 • Light or dark background, adjustable transparency and three text sizes.
 • Drag the buttons to arrange them.
 

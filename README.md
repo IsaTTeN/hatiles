@@ -39,8 +39,9 @@ shows the real state of what it controls, and pressing it acts on it.
   pressed and about every 15 minutes, so blinking can start late.
 - 🧺 **Appliances.** Running, paused or finished, if Home Assistant tells it. Sensors can have a button
   too, which only shows their state.
-- 🎨 **Yours.** 42 icons to choose from, with search, categories and suggestions. Light or dark background, adjustable transparency, and another icon or your own image
-  for each state. Drag the buttons to reorder them; changes are saved as you make them.
+- 🎨 **Yours.** 42 icons to choose from, with search, categories and suggestions. Tap an icon of a button
+  to change all its states or just that one, also for an image of your own. Light or dark background
+  and adjustable transparency. Drag the buttons to reorder them; changes are saved as you make them.
 - 👓 **Easy to read.** Three text sizes for the widgets.
 - 💾 **Backup** of the settings and images, to Downloads or the app folder.
 - 🌍 **English and Spanish.**

@@ -17,7 +17,7 @@ WIDGETS A TU GUSTO
 • Hasta nueve botones por widget y todos los widgets que quieras.
 • 42 iconos: garajes, puertas, persianas, cerraduras, alarmas, luces, electrodomésticos, clima, multimedia y más, con buscador.
 • Botones para sensores: por ejemplo, saber si la lavadora ha terminado.
-• Usa otro icono o una imagen tuya para cada estado.
+• Cambia el icono de todos los estados o de uno solo, o usa tus propias imágenes.
 • Fondo claro u oscuro, transparencia ajustable y tres tamaños de texto.
 • Arrastra los botones para ordenarlos.
 
