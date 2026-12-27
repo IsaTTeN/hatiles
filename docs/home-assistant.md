@@ -256,6 +256,10 @@ tapped. It does not use the location of the phone: Home Assistant tells it.
 3. In *Notice in the car on arrival*, choose `input_boolean.alex_near_home` and the state `on`.
 4. Tap *Test* with the phone connected to the car.
 
+The notice appears at the top of the screen for some 8 seconds, with an *Open* button, and once more
+after 20 seconds if it was neither opened nor dismissed. After that it waits in the list of
+notifications, which opens by tapping the counter next to the clock.
+
 For another place, such as work, choose `person.alex` and the name of its zone, `Work`, as long as
 the zone is not passive.
 
@@ -367,6 +371,12 @@ target:
 **There is an entity ending in `_2`.** Changing the `unique_id` of a panel makes Home Assistant take it
 for a new one, while the old one keeps the name. In *Settings › Devices & services › Entities*, delete
 the one that is not available and then give its entity ID to the other.
+
+**The notice does not appear at the top of the car screen.** In the notification settings of HAtiles on
+the phone, *Notice in the car on arrival* must be allowed to pop up on the screen and not be silent.
+Android Auto itself (seen in 18.2) can also stop showing the notices of every app, chats included, when
+the list of notifications is closed and the screen goes back to the list of apps. They only add to the
+counter until the map or another app is opened.
 
 **It turns red in Home Assistant but not in the widget.** Turn on *Real time*, and check that the
 button uses the same panel.

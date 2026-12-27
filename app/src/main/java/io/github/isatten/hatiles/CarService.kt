@@ -36,7 +36,12 @@ class CarService : CarAppService() {
         }
 
     override fun onCreateSession() = object : Session() {
-        override fun onCreateScreen(intent: Intent): Screen = CarGridScreen(carContext, 0)
+        override fun onCreateScreen(intent: Intent): Screen {
+            CarAlert.dismiss(carContext)
+            return CarGridScreen(carContext, 0)
+        }
+
+        override fun onNewIntent(intent: Intent) = CarAlert.dismiss(carContext)
     }
 }
 

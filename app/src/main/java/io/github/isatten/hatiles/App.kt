@@ -22,7 +22,7 @@ class App : Application() {
                 .distinctUntilChanged()
                 .collect { updateWidgets(this@App) }
         }
-        Home.scope.launch { Home.arrivals.collect { CarAlert.showIfInCar(this@App, it) } }
+        Home.scope.launch { Home.arrivals.collectLatest { CarAlert.showIfInCar(this@App, it) } }
         Home.scope.launch {
             Store.data.map(::blinkTimes).distinctUntilChanged().collectLatest { times ->
                 for (time in times) {

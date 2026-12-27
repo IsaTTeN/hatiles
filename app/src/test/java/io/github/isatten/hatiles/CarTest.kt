@@ -17,6 +17,9 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.work.Configuration
 import androidx.work.WorkManager
 import java.util.concurrent.CopyOnWriteArrayList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.yield
 import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
@@ -147,6 +150,22 @@ class CarTest {
         assertEquals(true, shadowOf(intent).isBroadcast)
         // The car adds what it needs to open the app.
         assertEquals(false, intent.isImmutable)
+        assertEquals("Open", CarAppExtender(posted).actions.single().title.toString())
+        assertEquals(true, CarAppExtender(posted).largeIcon != null)
+    }
+
+    @Test fun arrivalNoticeIsRepeatedOnlyWhileItWaits() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        shadowOf(context).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val manager = context.getSystemService(NotificationManager::class.java)
+        CarAlert.insist(context, "First", after = 0)
+        assertEquals(1, manager.activeNotifications.size)
+        val insisting = launch { CarAlert.insist(context, "Second", after = 200) }
+        yield()
+        assertEquals("Second", manager.activeNotifications.single().notification.extras.getString("android.title"))
+        CarAlert.dismiss(context)
+        insisting.join()
+        assertEquals(0, manager.activeNotifications.size)
     }
 
     @Test fun hiddenButtonsStayOutOfTheCar() {

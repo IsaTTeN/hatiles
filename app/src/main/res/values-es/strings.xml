@@ -189,6 +189,7 @@
     <string name="arrival_tested">Aviso enviado. Si el teléfono está conectado al coche, debería salir en su pantalla.</string>
     <string name="arrival_blocked">Las notificaciones de HAtiles están bloqueadas. Permítelas en los ajustes del teléfono.</string>
     <string name="arrival_title">Ya estás llegando</string>
+    <string name="arrival_open">Abrir</string>
     <string name="arrival_text">Toca para ver tus botones</string>
     <string name="icon_shield">Alarma</string>
     <string name="icon_alarm_panel">Teclado de alarma</string>

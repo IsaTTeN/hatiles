@@ -1,6 +1,7 @@
 package io.github.isatten.hatiles
 
 import android.Manifest
+import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.ComponentName
 import android.content.Context
@@ -14,9 +15,11 @@ import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.Observer
 import kotlin.coroutines.resume
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -52,10 +55,25 @@ object CarAlert {
     private const val CHANNEL = "arrival"
     private const val ID = 2
     private const val VISIBLE_FOR = 10 * 60_000L
+    private const val REPEAT_AFTER = 20_000L
 
     suspend fun showIfInCar(context: Context, arrival: Arrival) {
-        if (isInCar(context)) show(context, arrival.state.takeUnless { it.trim() in setOf("on", "home") })
+        if (isInCar(context)) insist(context, arrival.state.takeUnless { it.trim() in setOf("on", "home") })
     }
+
+    /** The car shows it for a few seconds, maybe behind a message that came at the same time, so it is repeated once. */
+    suspend fun insist(context: Context, place: String?, after: Long = REPEAT_AFTER) {
+        if (!show(context, place)) return
+        delay(after)
+        if (isWaiting(context)) show(context, place)
+    }
+
+    /** Whether the notice has been neither opened nor dismissed. */
+    private fun isWaiting(context: Context) =
+        context.getSystemService(NotificationManager::class.java).activeNotifications.any { it.id == ID }
+
+    /** To be called once the buttons are on the screen of the car. */
+    fun dismiss(context: Context) = NotificationManagerCompat.from(context).cancel(ID)
 
     private suspend fun isInCar(context: Context): Boolean = withContext(Dispatchers.Main) {
         val type = CarConnection(context).type
@@ -72,6 +90,8 @@ object CarAlert {
             }
         } == CarConnection.CONNECTION_TYPE_PROJECTION
     }
+
+    private fun logo(context: Context) = checkNotNull(ContextCompat.getDrawable(context, R.mipmap.ic_launcher)).toBitmap(192, 192)
 
     /** Returns whether the notification could be posted. */
     fun show(context: Context, place: String?): Boolean {
@@ -95,7 +115,10 @@ object CarAlert {
                 .setPriority(NotificationCompat.PRIORITY_HIGH).setCategory(NotificationCompat.CATEGORY_REMINDER)
                 .setContentIntent(onPhone).setAutoCancel(true).setTimeoutAfter(VISIBLE_FOR)
                 .extend(
+                    // Without icons of its own, some phones leave a blank square on the screen of the car.
                     CarAppExtender.Builder().setContentTitle(title).setContentText(text).setContentIntent(onCar)
+                        .setSmallIcon(R.drawable.ic_logo_mono).setLargeIcon(logo(context))
+                        .addAction(R.drawable.ic_logo_mono, context.getString(R.string.arrival_open), onCar)
                         .setImportance(NotificationManagerCompat.IMPORTANCE_HIGH).build(),
                 ),
         )

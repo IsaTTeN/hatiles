@@ -3,6 +3,13 @@
 Versions marked with 📦 can be downloaded from the
 [releases](https://github.com/IsaTTeN/hatiles/releases); the others are steps between them.
 
+## 0.17.0 (2026-12-27)
+
+- Added: an *Open* button in the notice on the screen of the car.
+- Changed: the notice is shown a second time after 20 seconds if it was neither opened nor dismissed,
+  in case it was missed or came along with a message. Opening HAtiles in the car removes it.
+- Fixed: the notice shows the icon of HAtiles in the car instead of a blank square.
+
 ## 0.16.0 (2026-12-27) 📦
 
 - Changed: each state in which an icon blinks has its own minutes and its own condition. For example,

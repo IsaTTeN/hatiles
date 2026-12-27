@@ -189,6 +189,7 @@
     <string name="arrival_tested">Notice sent. If the phone is connected to the car, it should be on its screen.</string>
     <string name="arrival_blocked">Notifications of HAtiles are blocked. Allow them in the settings of the phone.</string>
     <string name="arrival_title">You are getting there</string>
+    <string name="arrival_open">Open</string>
     <string name="arrival_text">Tap to see your buttons</string>
     <string name="icon_shield">Alarm</string>
     <string name="icon_alarm_panel">Alarm keypad</string>
